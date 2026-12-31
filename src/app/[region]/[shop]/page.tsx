@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DigExperience } from "@/features/dig/DigExperience";
+import { Records } from "@/features/dig/Records";
 import { Strata } from "@/features/strata/Strata";
 import { getRegion, getShop, pickedBy, publishedRegions, shopPath } from "@/lib/shops/data";
 import { koreanDate, questionUrl, yearOf } from "@/lib/shops/labels";
@@ -11,6 +13,9 @@ import styles from "./page.module.css";
 export const dynamicParams = false;
 export const generateStaticParams = () =>
   publishedRegions.flatMap((region) => getRegion(region)!.shops.map((s) => ({ region, shop: s.slug })));
+
+// 2단계 휴대폰 시험이 끝날 때까지 한 곳만 공개
+const DIGGABLE = new Set(["능동미나리"]);
 
 function summary(shop: Shop): string {
   const first = shop.finds[0];
@@ -60,10 +65,19 @@ export default async function ShopPage({ params }: PageProps<"/[region]/[shop]">
         <h2 id="finds" className={styles.heading}>
           여기 원래 뭐였지?
         </h2>
-        <Strata shop={shop} />
+        {DIGGABLE.has(shop.slug) ? (
+          <>
+            <DigExperience shop={shop} today={shop.permitsAsOf} />
+            <Records className={styles.records}>
+              <Strata shop={shop} />
+            </Records>
+          </>
+        ) : (
+          <Strata shop={shop} />
+        )}
         <p className={styles.note}>
           같은 주소의 다른 층이나 옆 칸일 수 있어요. 이름은 마지막에 등록된 상호, 기간은 인허가일과
-          폐업일 기준이고, 간판 모양은 상상해서 그렸어요. 행정안전부 식품 인허가 기록,{" "}
+          폐업일 기준이고, 간판 모양과 땅속 소품은 상상해서 그렸어요. 행정안전부 식품 인허가 기록,{" "}
           {koreanDate(shop.permitsAsOf)} 기준.
         </p>
       </section>
