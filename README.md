@@ -1,5 +1,7 @@
 # 여기 원래 뭐였지?
 
+배포: https://yeogi-wonrae.vercel.app
+
 AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 가게별 기록 페이지까지 완료, 파기 화면 제작 전. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
 
 ## 실행
