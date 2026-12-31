@@ -87,6 +87,7 @@ describe("가게 생성", () => {
     road: null,
     kind: null,
     area: null,
+    location: null,
     ...over,
   });
   const results: Results = {

@@ -24,6 +24,8 @@ const itemSchema = z.object({
   BPLC_NM: value,
   BZSTAT_SE_NM: value,
   LCTN_AREA: value,
+  CRD_INFO_X: value,
+  CRD_INFO_Y: value,
   DAT_UPDT_PNT: value,
 });
 const pageSchema = z.object({
@@ -116,6 +118,8 @@ export async function fetchPermits(
         name: item.BPLC_NM,
         kind: item.BZSTAT_SE_NM,
         area: item.LCTN_AREA,
+        x: item.CRD_INFO_X,
+        y: item.CRD_INFO_Y,
       };
       if (!inDistrict(raw, region.district)) {
         outside++;

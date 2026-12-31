@@ -18,6 +18,7 @@ const permit = (over: Partial<Permit>): Permit => ({
   road: null,
   kind: null,
   area: null,
+  location: null,
   ...over,
 });
 const closed = (name: string, openedOn: string | null, closedOn: string | null, over: Partial<Permit> = {}) =>

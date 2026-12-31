@@ -26,6 +26,7 @@ export const shopSchema = z.object({
   region: z.string(),
   name: z.string().min(1),
   address: z.object({ jibun: z.string(), road: z.string().nullable() }),
+  location: z.tuple([z.number(), z.number()]).nullable().default(null),
   permitId: z.string(),
   openedOn: date,
   picks: z.array(pickSchema).min(1),
