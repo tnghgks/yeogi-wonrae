@@ -1,0 +1,77 @@
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.world {
+  padding-top: 7rem;
+}
+
+.shop {
+  display: grid;
+  place-items: center;
+  width: 15rem;
+  height: 8rem;
+  margin-inline: auto;
+  border-top: 2.5rem solid var(--blue);
+  background: var(--paper);
+  font-family: var(--font-title), sans-serif;
+  font-size: 1.375rem;
+  text-align: center;
+}
+
+.ground {
+  position: relative;
+  border-top: 0.75rem solid #8d8a83;
+  background: repeating-linear-gradient(var(--soil) 0 98px, var(--soil-deep) 98px 196px);
+}
+
+.hole {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 16rem;
+  background: #2c1a0e;
+  translate: -50%;
+}
+
+.ground .sign {
+  position: absolute;
+  left: 50%;
+  max-width: 15rem;
+  translate: -50%;
+}
+
+.hand {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  translate: -50%;
+}
+
+.hand .sign,
+.back {
+  display: grid;
+  place-items: center;
+  width: 17rem;
+  min-height: 7rem;
+  font-size: 1.625rem;
+  text-align: center;
+}
+
+.back {
+  border: 3px solid var(--ink);
+  background: #c9c3b4;
+  font-weight: 700;
+}
+
+.dirt {
+  position: relative;
+  color: transparent;
+}
+
+.sign:has(.dirt) {
+  border-color: #3b2413;
+  background: #6b4022;
+}
