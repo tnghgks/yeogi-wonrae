@@ -33,6 +33,13 @@ export default function About() {
         ))}
       </ul>
 
+      <p>
+        지도는 통계청 <a href="https://sgis.kostat.go.kr">통계지리정보서비스</a>가 공공누리 제1유형으로 개방한 행정동
+        경계를 <a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a>가 가공한 자료(
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>)를 단순하게 다듬어 그렸어요. 핀은
+        인허가 기록의 좌표에 꽂았고, 겹치는 핀은 조금씩 떨어뜨렸어요.
+      </p>
+
       <h2>옛 가게는 어떻게 골랐나요?</h2>
       <p>
         AI가 추천한 가게의 상호를 영업 중인 인허가 기록과 맞춰 주소를 확인하고, 같은 주소에서 폐업한 음식점을

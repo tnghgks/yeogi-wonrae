@@ -11,6 +11,7 @@
 - [ ] 3. 전체 가게 연결과 첫 제출: 화면 완료, 시연 영상과 제출 대기
 - [x] 3-1. 미니멀 디자인 적용 (2026-12-31 사용자 승인)
 - [ ] 3-2. 간판과 파기 연출 보강: 계획 기록(7-1장), 구현 전
+- [x] 3-3. 첫 화면 3D 서울 지도 (2026-12-31 사용자 요청, 7-2장)
 - [ ] 4. 다듬기와 동네 확장
 - [ ] 5. 새 측정 주 반영과 최종 제출
 
@@ -23,7 +24,7 @@
 - **GenRank의 역할**: 어느 가게 앞을 팔지 정하는 입구. AI별 추천 여부와 답변 원문 사용
 
 ### 화면 흐름
-1. 동네와 음식 종류 선택, 또는 가게 이름 검색
+1. 3D 서울 지도에서 구, 동, 가게 핀 순서로 선택. 목록에서는 음식 종류와 가게 이름으로 찾기
 2. AI가 추천한 맛집 앞에 도착. 몇 곳의 AI가 추천했는지 간판으로 표시
 3. 꾹 눌러 파기. 내려갈수록 연도가 과거로 이동
 4. 간판이 나오면 문질러 흙 털기. 이름과 영업 기간 확인
@@ -31,7 +32,7 @@
 6. 공유, 다음 맛집. 길찾기와 기록, 출처는 누르면 열리는 창에 표시
 
 ### 이번에 만들지 않는 것
-로그인, 댓글, 서버 DB, 실시간 API 호출, 실제 지도, 건물별 실사 모델, 관리자 화면
+로그인, 댓글, 서버 DB, 실시간 API 호출, 도로와 건물이 있는 지도, 건물별 실사 모델, 관리자 화면
 
 ## 2. 확정된 사실과 가정
 
@@ -190,25 +191,28 @@ scripts/
   load-permits.ts      인허가 API에서 필요한 구만 수집
   build-shops.ts       대조 후 data/shops/ 생성
   report.ts            판정 수치 출력
+  build-map.ts         서울 경계를 단순화해 data/map/ 생성
 data/
   shops/seoul-seongdong.json
+  map/seoul.json       구 25개, 동 427개 경계
   overrides.json       직접 확인한 대조 결과
   permits/             구별 축약 기록(공개 데이터, 전화번호 제외)
 src/app/
-  page.tsx             동네 선택, 대표 가게
+  page.tsx             3D 서울 지도
   [region]/page.tsx    가게 목록, 종류 필터, 이름 검색
   [region]/[shop]/page.tsx              기록 + 파기
   [region]/[shop]/opengraph-image.tsx   공유 이미지
   museum/page.tsx      내가 파낸 간판(localStorage)
   about/page.tsx       데이터 출처와 한계
   sitemap.ts, robots.ts, not-found.tsx, error.tsx
+src/features/map/      서울 지도. scene.ts는 3D 장면, SeoulMap.tsx는 화면
 src/features/dig/
   machine.ts           파기 상태. 3D와 무관한 순수 함수
   layout.ts            연도와 깊이 변환
   scene.ts             3D 장면. models.ts는 건물, textures.ts는 흙과 간판 그림
   DigFallback.tsx      3D를 못 쓰는 기기용
 src/features/signs/    시대별 간판 색. 화면, 3D, 공유 이미지가 함께 사용
-src/lib/               match, genrank, shops
+src/lib/               match, genrank, shops, map(좌표 변환, 핀 배치)
 ```
 
 ### 기술 선택
@@ -316,6 +320,18 @@ npx create-next-app@latest /tmp/yeogi --ts --app --src-dir --no-tailwind --eslin
 - **간판 다양화**: 실제 간판 사진이 아니므로 "건물과 간판 모양은 상상해서 그렸어요" 문구 유지, 땅속 물건도 문구에 추가
 
 "날짜별"은 간판을 찾은 날이 아니라 가게가 영업한 연도로 해석.
+
+## 7-2. 첫 화면 서울 지도
+
+2026-12-31 사용자 요청. 얇은 판으로 나뉜 서울을 쿼터뷰로 보고 가게까지 내려가는 화면.
+
+- 단계: 서울 → 구 → 동 → 가게 핀 → 가게 페이지. 고른 판이 떠오르며 확대되고 더 작은 판으로 나뉨
+- 되돌아가기: 왼쪽 위 이름, 빈 곳 누르기, Esc. 가게를 보고 돌아오면 보던 자리에서 이어짐
+- 가게 수 핀은 공개된 가게가 있는 구에만 표시. 나머지 구는 누를 수 있지만 "아직 찾아본 맛집이 없어요"로 안내
+- 핀 위치는 인허가 기록의 좌표(EPSG:5174)를 변환한 값. 겹치면 약 50m 간격으로 떨어뜨리고 소개 페이지에 밝힘
+- 경계: 통계청 SGIS 행정동 경계(공공누리 제1유형)를 가공한 vuski/admdongkor(CC BY 4.0). 소개 페이지와 README에 출처 표기
+- WebGL이 없으면 지도 대신 목록으로 연결. `?view=2d`로 확인 가능
+- 동네를 추가하면 `data/shops/`만 늘리면 됨. 지도 수정 불필요
 
 ## 8. 단계별 작업
 

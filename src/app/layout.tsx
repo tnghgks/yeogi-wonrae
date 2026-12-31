@@ -27,6 +27,7 @@ const plain = `
 .needs-js{display:none!important}
 [data-screen],[data-screen]>div{position:static!important}
 [data-screen]>div::before{content:none!important}
+[data-screen]>div>div{min-height:0!important}
 [data-sheet]{display:block!important;position:static!important;max-height:none!important;margin:0 auto!important}
 `;
 

@@ -1,0 +1,76 @@
+.scene,
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  touch-action: manipulation;
+}
+
+.canvas canvas {
+  display: block;
+}
+
+.marks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.marks > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.marks b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: -50%;
+}
+
+/* 구 위에 꽂힌 핀. 숫자는 가게 수 */
+.flag {
+  bottom: 1.25rem !important;
+  min-width: 2rem;
+  padding: 0 0.5rem;
+  border-radius: 1rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 2rem;
+  text-align: center;
+}
+
+.flag::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 1.25rem;
+  background: var(--ink);
+  content: "";
+  translate: -50%;
+}
+
+.name {
+  padding-bottom: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+/* 확대한 지도가 글자와 겹칠 때만 가리도록 글자 바로 위에서 끊음 */
+div.over::before {
+  inset: auto 0 0;
+  height: 12.5rem;
+  background: linear-gradient(transparent, var(--day) 1.75rem);
+}
+
+.foot {
+  align-content: start;
+  min-height: 9.5rem;
+}

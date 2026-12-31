@@ -2,7 +2,7 @@
 
 배포: https://yeogi-wonrae.vercel.app
 
-AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 성수 128곳에서 3D로 땅을 파고, 찾은 간판을 박물관에 모으고, 한 줄로 공유하는 기능 제공. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
+AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 3D 서울 지도에서 가게를 골라 땅을 파고, 찾은 간판을 박물관에 모으고, 한 줄로 공유하는 기능 제공. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
 
 ## 실행
 
@@ -31,6 +31,7 @@ npm run data:fetch     # GenRank 답변 수집
 npm run data:permits   # 성동구 인허가 기록 수집
 npm run data:build     # 대조 후 data/shops/ 생성
 npm run data:report    # docs/DATA-CHECK.md 작성
+npm run data:map       # 서울 경계 생성(행정 구역이 바뀔 때만)
 ```
 
 - 다른 동네: `-- --region seoul-jung`
@@ -60,5 +61,6 @@ npm run lint
 
 - [GenRank.com](https://www.genrank.com): `GET /api/v2/questions/{slug}/results`
 - 행정안전부 식품 인허가 기록: 공공데이터포털 조회서비스
+- 지도 경계(`npm run data:map`으로 단순화): 본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1
 - 간판 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans), SIL Open Font License 1.1 (`assets/BlackHanSans-OFL.txt`)

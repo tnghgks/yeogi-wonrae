@@ -6,6 +6,8 @@ import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExtern
 import { type SharePayload, useShare } from "@/features/share/useShare";
 import { periodOf, RELATIONS } from "@/lib/shops/labels";
 import type { Shop } from "@/lib/shops/schema";
+import { hasWebGL, useReducedMotion } from "@/features/shell/device";
+import stage from "@/features/shell/Stage.module.css";
 import styles from "./DigExperience.module.css";
 import { DigFallback } from "./DigFallback";
 import { planDig, yearAt } from "./layout";
@@ -28,8 +30,6 @@ const ACTIONS: Record<Phase, string> = {
 
 type Props = {
   shop: Pick<Shop, "slug" | "region" | "name" | "openedOn" | "finds" | "permitsAsOf">;
-  // 첫 화면에서만 가게 이름 대신 쓰는 페이지 제목
-  heading?: string;
   pickCount: number;
   source: ReactNode;
   region: { name: string; path: string };
@@ -39,7 +39,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function DigExperience({ shop, heading, pickCount, source, region, nextPath, share, children }: Props) {
+export function DigExperience({ shop, pickCount, source, region, nextPath, share, children }: Props) {
   const [plan] = useState(() => planDig(shop, shop.permitsAsOf));
   const [store] = useState(() => createDigStore(plan, digKey(shop)));
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -93,12 +93,11 @@ export function DigExperience({ shop, heading, pickCount, source, region, nextPa
   const period = find && periodOf(find);
   const year = period ?? (done || depth < YEAR_FROM ? null : String(yearAt(plan, depth)));
   const openSheet = () => sheet.current?.showModal();
-  const Name = heading ? "p" : "h1";
 
   return (
     <>
       <div
-        className={styles.screen}
+        className={stage.screen}
         data-screen
         data-phase={phase}
         data-mode={mode}
@@ -108,8 +107,8 @@ export function DigExperience({ shop, heading, pickCount, source, region, nextPa
         {mode === "3d" && <DigScene {...view} onReady={onReady} onFail={onFail} />}
         {mode === "2d" && <DigFallback {...view} />}
 
-        <div className={styles.over}>
-          <nav className={styles.nav}>
+        <div className={stage.over}>
+          <nav className={stage.nav}>
             <Link href={region.path}>{region.name}</Link>
             <Link href="/museum">박물관</Link>
           </nav>
@@ -118,29 +117,28 @@ export function DigExperience({ shop, heading, pickCount, source, region, nextPa
             {year}
           </p>
 
-          <div className={styles.foot}>
-            {heading && <h1 className={styles.unseen}>{heading}</h1>}
-            <Name className={phase === "street" ? styles.title : styles.unseen}>{shop.name}</Name>
+          <div className={stage.foot}>
+            <h1 className={phase === "street" ? stage.title : stage.unseen}>{shop.name}</h1>
             {phase === "street" && (
-              <p className={styles.line}>
+              <p className={stage.line}>
                 <button type="button" className="needs-js" onClick={openSheet}>
                   AI {pickCount}곳 추천
                 </button>
                 {source}
               </p>
             )}
-            {find && <p className={styles.line}>{RELATIONS[find.relation]}</p>}
+            {find && <p className={stage.line}>{RELATIONS[find.relation]}</p>}
             {done && (
               <>
-                <p className={styles.title}>{resultOf(plan.stops.map((s) => s.find.name))}</p>
-                <p className={styles.line}>
+                <p className={stage.title}>{resultOf(plan.stops.map((s) => s.find.name))}</p>
+                <p className={stage.line}>
                   <button type="button" onClick={openSheet}>
                     기록과 출처
                   </button>
                 </p>
               </>
             )}
-            <p className={styles.unseen} role="status">
+            <p className={stage.unseen} role="status">
               {phase === "found" && "간판을 찾았어요. 흙을 털어 보세요."}
               {find && `${find.name}, ${period}`}
             </p>
@@ -207,7 +205,7 @@ function Action({ store, phase, ready, share }: ActionProps) {
   return (
     <button
       type="button"
-      className={`${styles.action} needs-js`}
+      className={`${stage.action} needs-js`}
       disabled={!ready}
       onPointerDown={(e) => {
         began.current = phase;
@@ -235,29 +233,5 @@ function Action({ store, phase, ready, share }: ActionProps) {
     >
       {ready ? (result ?? ACTIONS[phase]) : "땅을 준비하고 있어요"}
     </button>
-  );
-}
-
-function hasWebGL(): boolean {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
-}
-
-const motionQuery = "(prefers-reduced-motion: reduce)";
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    (fn) => {
-      const query = matchMedia(motionQuery);
-      query.addEventListener("change", fn);
-      return () => query.removeEventListener("change", fn);
-    },
-    () => matchMedia(motionQuery).matches,
-    () => false,
   );
 }
