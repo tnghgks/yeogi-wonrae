@@ -6,7 +6,7 @@
 ## 진행 현황
 
 - [x] 0. 데이터 판정 (2026-12-31 통과, `docs/DATA-CHECK.md`)
-- [ ] 1. 뼈대와 기록 페이지
+- [x] 1. 뼈대와 기록 페이지 (2026-12-31, https://yeogi-wonrae.vercel.app)
 - [ ] 2. 파기 경험 (한 가게)
 - [ ] 3. 전체 가게 연결과 첫 제출
 - [ ] 4. 다듬기와 동네 확장
@@ -221,7 +221,7 @@ src/lib/               match, genrank, share
 
 - `@react-three/fiber` 9.8.2는 React 19.4 미만만 지원. React를 19.3.x로 고정
 - `create-next-app`은 README.md나 CLAUDE.md가 있는 폴더에서 중단됨. 임시 폴더에 만들고 옮기되 기존 `CLAUDE.md`와 `docs/`는 유지
-- Next.js 16 기본 생성물은 `cacheComponents`가 켜져 있음. 데이터는 JSON import로 읽어 정적 생성. `params`는 `generateStaticParams`로 전부 제공
+- 데이터는 JSON import로 읽어 정적 생성. 없는 주소에 404를 정확히 돌려주도록 `cacheComponents`는 끄고 `dynamicParams = false` 사용
 
 생성 명령
 

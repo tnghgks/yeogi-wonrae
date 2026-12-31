@@ -1,0 +1,27 @@
+.intro {
+  padding: 1rem 1rem 2rem;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 3rem);
+}
+
+.intro p {
+  margin: 0.75rem 0 1.5rem;
+}
+
+.go {
+  display: block;
+  padding: 0.875rem 1rem;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.more {
+  margin: 1rem;
+}

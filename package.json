@@ -7,21 +7,32 @@
     "node": ">=22.9"
   },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src scripts",
     "data:fetch": "node --env-file-if-exists=.env.local --import tsx scripts/fetch-genrank.ts",
     "data:permits": "node --env-file-if-exists=.env.local --import tsx scripts/load-permits.ts",
     "data:build": "tsx scripts/build-shops.ts",
     "data:report": "tsx scripts/report.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "tsx": "^4.23.18",
-    "typescript": "^7.1.2",
+    "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
 }

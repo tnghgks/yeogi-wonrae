@@ -1,0 +1,47 @@
+:root {
+  --ink: #1b1916;
+  --paper: #fbf7ec;
+  --yellow: #ffc61a;
+  --blue: #0a4a9c;
+  --soil: #7a4a28;
+  --soil-deep: #54321b;
+  --soil-line: #b98a5f;
+  --soil-text: #f0dcc4;
+  --line: #d8d0bc;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  line-height: 1.6;
+  word-break: keep-all;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+a {
+  color: var(--blue);
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
