@@ -25,6 +25,11 @@ export function koreanDate(iso: string): string {
 
 export const yearOf = (iso: string) => Number(iso.slice(0, 4));
 
+export function periodOf({ openedOn, closedOn }: Pick<Find, "openedOn" | "closedOn">): string {
+  const [from, to] = [yearOf(openedOn), yearOf(closedOn)];
+  return from === to ? `${from}` : `${from}~${to}`;
+}
+
 export function duration(from: string, to: string): string {
   const [y1, m1, d1] = from.split("-").map(Number) as [number, number, number];
   const [y2, m2, d2] = to.split("-").map(Number) as [number, number, number];

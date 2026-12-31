@@ -1,0 +1,31 @@
+.sign {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.painted {
+  border: 3px solid var(--ink);
+  background: #f3ead2;
+  color: #a3221a;
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+}
+
+.flex {
+  background: var(--yellow);
+  color: var(--blue);
+  font-family: var(--font-title), sans-serif;
+  font-weight: 400;
+}
+
+.minimal {
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+}

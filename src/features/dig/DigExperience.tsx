@@ -1,13 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { Component, type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { duration, RELATIONS, yearOf } from "@/lib/shops/labels";
+import { ShareButton, type SharePayload } from "@/features/share/ShareButton";
+import { duration, periodOf, RELATIONS } from "@/lib/shops/labels";
 import type { Shop } from "@/lib/shops/schema";
 import styles from "./DigExperience.module.css";
 import { DigFallback } from "./DigFallback";
 import { planDig, yearAt } from "./layout";
-import { canDig, type DigState } from "./machine";
+import { canDig, digKey, type DigState } from "./machine";
 import { createRub } from "./rub";
 import { createDigStore } from "./store";
 
@@ -15,9 +17,11 @@ const DigScene = dynamic(() => import("./DigScene").then((m) => m.DigScene), { s
 
 type Mode = "loading" | "3d" | "2d";
 
-export function DigExperience({ shop, today }: { shop: Shop; today: string }) {
-  const [plan] = useState(() => planDig(shop, today));
-  const [store] = useState(() => createDigStore(plan, `yeogi:dig:${shop.region}/${shop.slug}`));
+type Props = { shop: Shop; share: SharePayload; nextPath: string };
+
+export function DigExperience({ shop, share, nextPath }: Props) {
+  const [plan] = useState(() => planDig(shop, shop.permitsAsOf));
+  const [store] = useState(() => createDigStore(plan, digKey(shop)));
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   const [mode, setMode] = useState<Mode>("loading");
   const [ready, setReady] = useState(false);
@@ -74,7 +78,7 @@ export function DigExperience({ shop, today }: { shop: Shop; today: string }) {
         <p className={styles.message} aria-live="polite">
           <Message shop={shop} plan={plan} state={state} />
         </p>
-        <Controls store={store} state={state} />
+        <Controls store={store} state={state} share={share} nextPath={nextPath} />
       </div>
     </div>
   );
@@ -110,7 +114,7 @@ function Message({
       return (
         <>
           <strong>
-            {yearOf(find.openedOn)}~{yearOf(find.closedOn)}, {duration(find.openedOn, find.closedOn)}
+            {periodOf(find)}, {duration(find.openedOn, find.closedOn)}
           </strong>
           <br />
           {RELATIONS[find.relation]}예요.
@@ -132,7 +136,12 @@ function Message({
   }
 }
 
-function Controls({ store, state }: { store: ReturnType<typeof createDigStore>; state: DigState }) {
+function Controls({
+  store,
+  state,
+  share,
+  nextPath,
+}: { store: ReturnType<typeof createDigStore>; state: DigState } & Omit<Props, "shop">) {
   const box = useRef<HTMLDivElement>(null);
   const hadFocus = useRef(false);
   const { phase } = state;
@@ -140,7 +149,7 @@ function Controls({ store, state }: { store: ReturnType<typeof createDigStore>; 
 
   // 버튼이 바뀌어도 키보드 초점 유지
   useEffect(() => {
-    if (hadFocus.current) box.current?.querySelector("button")?.focus({ preventScroll: true });
+    if (hadFocus.current) box.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [group]);
 
   const step = (type: "pull" | "clean" | "flip" | "hang" | "reset", label: string) => (
@@ -191,6 +200,8 @@ function Controls({ store, state }: { store: ReturnType<typeof createDigStore>; 
       {phase === "flipped" && step("hang", "벽에 걸기")}
       {phase === "bottom" && (
         <>
+          <ShareButton {...share} />
+          <Link href={nextPath}>다른 맛집 파기</Link>
           <button key="records" type="button" onClick={showRecords}>
             기록 전부 보기
           </button>

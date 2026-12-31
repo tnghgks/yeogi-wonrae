@@ -25,3 +25,14 @@ export const pickedBy = (shop: Shop) => [...new Set(shop.picks.flatMap((p) => p.
 
 export const latestWeek = (shops: Shop[]) =>
   shops.flatMap((s) => s.picks.map((p) => p.weekStart)).sort().at(-1)!;
+
+// 목록 순서로 돌면서 옛 가게가 있고 주소가 다른 곳만 고름
+export function nextShops(shop: Shop, count: number): Shop[] {
+  const { shops } = getRegion(shop.region)!;
+  const at = shops.findIndex((s) => s.slug === shop.slug);
+  return [...shops.slice(at + 1), ...shops.slice(0, at)]
+    .filter((s) => s.finds.length > 0 && s.address.jibun !== shop.address.jibun)
+    .slice(0, count);
+}
+
+export const featured = getShop("seoul-seongdong", "능동미나리")!;

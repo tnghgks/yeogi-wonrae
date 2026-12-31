@@ -54,20 +54,33 @@ export function reduce(state: DigState, action: DigAction, plan: DigTargets): Di
   }
 }
 
-export type Saved = { hung: string[]; done: boolean };
+// found는 처음부터 다시 파도 남는 박물관 기록
+export type Saved = { hung: string[]; done: boolean; found: string[] };
 
-export function toSaved(state: DigState, ids: readonly string[]): Saved {
-  return { hung: ids.slice(0, state.hung), done: state.phase === "bottom" };
+export const digKey = (shop: { region: string; slug: string }) => `yeogi:dig:${shop.region}/${shop.slug}`;
+
+export function toSaved(state: DigState, ids: readonly string[], found: readonly string[] = []): Saved {
+  const hung = ids.slice(0, state.hung);
+  return { hung, done: state.phase === "bottom", found: [...new Set([...found, ...hung])] };
+}
+
+export function foundIn(raw: string | null): string[] {
+  const saved = parse(raw);
+  const list = [saved?.found, saved?.hung].flatMap((v) => (Array.isArray(v) ? v : []));
+  return [...new Set(list.filter((id) => typeof id === "string"))];
+}
+
+function parse(raw: string | null): Partial<Saved> | null {
+  try {
+    return JSON.parse(raw ?? "null");
+  } catch {
+    return null;
+  }
 }
 
 // 저장 뒤 데이터가 바뀌면 순서가 같은 간판까지만 복원
 export function fromSaved(raw: string | null, ids: readonly string[], plan: DigTargets): DigState {
-  let saved: Partial<Saved> | null;
-  try {
-    saved = JSON.parse(raw ?? "null");
-  } catch {
-    return initialState;
-  }
+  const saved = parse(raw);
   if (!saved || !Array.isArray(saved.hung)) return initialState;
   const list = saved.hung;
   let hung = 0;

@@ -1,5 +1,5 @@
 import type { DigPlan } from "./layout";
-import { canDig, type DigAction, type DigState, fromSaved, initialState, reduce, toSaved } from "./machine";
+import { canDig, type DigAction, type DigState, foundIn, fromSaved, initialState, reduce, toSaved } from "./machine";
 
 export type DigStore = ReturnType<typeof createDigStore>;
 
@@ -19,7 +19,8 @@ export function createDigStore(plan: DigPlan, storageKey: string) {
     state = next;
     if (changed && (next.phase === "hung" || next.phase === "bottom" || next.phase === "street")) {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(toSaved(next, ids)));
+        const found = foundIn(localStorage.getItem(storageKey));
+        localStorage.setItem(storageKey, JSON.stringify(toSaved(next, ids, found)));
       } catch {
         // 저장이 막혀도 파기는 계속
       }

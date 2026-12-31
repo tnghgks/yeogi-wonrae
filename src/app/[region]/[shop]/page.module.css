@@ -58,17 +58,28 @@
   padding: 1rem;
 }
 
-.actions a {
+.actions :is(a, button) {
+  border: 0;
   padding: 0.875rem 1rem;
   background: var(--blue);
   color: #fff;
+  font: inherit;
   font-weight: 700;
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
 }
 
-.records summary {
-  padding: 1rem;
+.next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next a {
+  display: block;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.125rem;
   font-weight: 700;
-  cursor: pointer;
 }
