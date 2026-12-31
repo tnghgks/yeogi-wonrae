@@ -37,7 +37,10 @@ export function duration(from: string, to: string): string {
   const [y1, m1, d1] = from.split("-").map(Number) as [number, number, number];
   const [y2, m2, d2] = to.split("-").map(Number) as [number, number, number];
   const months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
-  if (months < 1) return "한 달 미만";
+  if (months < 1) {
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+    return days < 7 ? `${Math.max(1, days)}일` : `${Math.floor(days / 7)}주`;
+  }
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return [years && `${years}년`, rest && `${rest}개월`].filter(Boolean).join(" ");

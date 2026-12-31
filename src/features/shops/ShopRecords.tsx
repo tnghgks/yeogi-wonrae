@@ -31,7 +31,7 @@ export function ShopRecords({ shop }: { shop: Shop }) {
                   {periodOf(find)}, {duration(find.openedOn, find.closedOn)}
                 </p>
                 <small>
-                  {[RELATIONS[find.relation], find.kind, find.floor].filter(Boolean).join(", ")}
+                  {[RELATIONS[find.relation], find.kind, find.floor, find.area && `${find.area}㎡`].filter(Boolean).join(", ")}
                   <br />
                   <time dateTime={find.openedOn}>{koreanDate(find.openedOn)}</time> 인허가,{" "}
                   <time dateTime={find.closedOn}>{koreanDate(find.closedOn)}</time> 폐업

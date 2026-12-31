@@ -4,10 +4,11 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type SharePayload, useShare } from "@/features/share/useShare";
-import { periodOf, RELATIONS } from "@/lib/shops/labels";
+import { periodOf } from "@/lib/shops/labels";
 import type { Shop } from "@/lib/shops/schema";
 import { hasWebGL, useReducedMotion } from "@/features/shell/device";
 import stage from "@/features/shell/Stage.module.css";
+import { careerOf, placeOf } from "./caption";
 import styles from "./DigExperience.module.css";
 import { DigFallback } from "./DigFallback";
 import { planDig, yearAt } from "./layout";
@@ -127,7 +128,12 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
                 {source}
               </p>
             )}
-            {find && <p className={stage.line}>{RELATIONS[find.relation]}</p>}
+            {find && (
+              <div key={find.permitId} className={styles.caption}>
+                <p>{careerOf(find)}</p>
+                <p className={stage.line}>{placeOf(find)}</p>
+              </div>
+            )}
             {done && (
               <>
                 <p className={`${stage.title} ${styles.verdict}`}>{verdictOf(shop)}</p>
@@ -141,7 +147,7 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
             )}
             <p className={stage.unseen} role="status">
               {phase === "found" && "간판을 찾았어요. 흙을 털어 보세요."}
-              {find && `${find.name}, ${period}`}
+              {find && `${find.name}, ${period}. ${careerOf(find)}. ${placeOf(find)}`}
             </p>
             <Action store={store} phase={phase} ready={mode === "2d" || drawn} share={share} />
             {done && (

@@ -5,6 +5,7 @@ import type { Find } from "@/lib/shops/schema";
 import { planDig, yearAt } from "./layout";
 import { activeIndex, type DigState, fromSaved, initialState, reduce, toSaved } from "./machine";
 import { AGES, placeRelics } from "./relics";
+import { careerOf, placeOf } from "./caption";
 import { createRub } from "./rub";
 import { createDigStore } from "./store";
 import { summaryOf, verdictLines, verdictOf } from "./verdict";
@@ -176,5 +177,24 @@ describe("결과 멘트", () => {
     expect(verdictLines({ finds: [neighbor] })).not.toContain("이 자리의 전생을 찾았어요");
     expect(summaryOf({ finds: four })).toBe("옛 간판 4개, 1979~2023");
     expect(summaryOf({ finds: [four[0]!] })).toBe("가게, 1979~2007");
+  });
+});
+
+describe("찾은 간판의 가게 정보", () => {
+  const find = { openedOn: "2002-10-29", closedOn: "2006-08-18", kind: "한식", floor: "1층", area: 43, relation: "neighbor" as const };
+  it("업종과 영업 기간, 위치와 면적", () => {
+    expect(careerOf(find)).toBe("한식으로 3년 9개월 영업했어요");
+    expect(careerOf({ ...find, kind: "까페" })).toBe("카페로 3년 9개월 영업했어요");
+    expect(placeOf(find)).toBe("같은 건물 1층에 있던 약 13평 가게");
+    expect(placeOf({ ...find, relation: "before", floor: null })).toBe("이 주소에 먼저 있던 약 13평 가게");
+  });
+  it("모르는 값은 채우지 않고 생략", () => {
+    for (const kind of [null, "기타", "뷔페식"]) expect(careerOf({ ...find, kind })).toBe("3년 9개월 동안 영업했어요");
+    for (const area of [null, 1]) expect(placeOf({ ...find, area })).toBe("같은 건물 1층에 있던 가게");
+  });
+  it("공개된 옛 가게 모두 어색한 표기 없음", () => {
+    for (const f of getRegion("seoul-seongdong")!.shops.flatMap((s) => s.finds)) {
+      expect(`${careerOf(f)} ${placeOf(f)}`).not.toMatch(/[/()]|null|undefined|기타| 0/);
+    }
   });
 });
