@@ -20,6 +20,29 @@ const COLUMNS = {
 const UPDATED = ["데이터갱신시점", "데이터갱신일자", "최종수정시점"];
 
 type Column = keyof typeof COLUMNS;
+export type RawPermit = Record<Column, string | null | undefined>;
+
+const text = (v: string | null | undefined) => v?.trim() || null;
+
+export const inDistrict = (raw: RawPermit, district: string) =>
+  [raw.jibun, raw.road].some((a) => a?.trim().startsWith(`${district} `));
+
+export function toPermit(raw: RawPermit): Permit | null {
+  const status = text(raw.status) ?? "";
+  const area = Number(raw.area?.replaceAll(",", ""));
+  const parsed = permitSchema.safeParse({
+    id: text(raw.id),
+    name: text(raw.name),
+    status: /^영업/.test(status) ? "open" : /폐업/.test(status) ? "closed" : "other",
+    openedOn: parseDate(raw.openedOn),
+    closedOn: parseDate(raw.closedOn),
+    jibun: text(raw.jibun),
+    road: text(raw.road),
+    kind: text(raw.kind),
+    area: area > 0 ? area : null,
+  });
+  return parsed.success ? parsed.data : null;
+}
 
 export function mapColumns(header: string[]) {
   const names = header.map((h) => h.trim());
@@ -49,8 +72,6 @@ async function detectEncoding(path: string): Promise<"utf-8" | "euc-kr"> {
   }
 }
 
-const text = (v: string | undefined) => v?.trim() || null;
-
 export async function readPermits(path: string, district: string) {
   const encoding = await detectEncoding(path);
   const decoded = Readable.toWeb(createReadStream(path)).pipeThrough(
@@ -75,9 +96,10 @@ export async function readPermits(path: string, district: string) {
     }
     total++;
     const { index, updated } = columns;
-    const jibun = text(row[index.jibun]);
-    const road = text(row[index.road]);
-    if (![jibun, road].some((a) => a?.startsWith(`${district} `))) continue;
+    const raw = Object.fromEntries(
+      Object.entries(index).map(([column, i]) => [column, row[i]]),
+    ) as RawPermit;
+    if (!inDistrict(raw, district)) continue;
     if (row.length !== width) {
       broken++;
       continue;
@@ -85,20 +107,8 @@ export async function readPermits(path: string, district: string) {
     const day = updated >= 0 ? parseDate(row[updated]) : null;
     if (day && (!asOf || day > asOf)) asOf = day;
 
-    const status = text(row[index.status]) ?? "";
-    const area = Number(row[index.area]?.replaceAll(",", ""));
-    const parsed = permitSchema.safeParse({
-      id: text(row[index.id]),
-      name: text(row[index.name]),
-      status: /^영업/.test(status) ? "open" : /폐업/.test(status) ? "closed" : "other",
-      openedOn: parseDate(row[index.openedOn]),
-      closedOn: parseDate(row[index.closedOn]),
-      jibun,
-      road,
-      kind: text(row[index.kind]),
-      area: area > 0 ? area : null,
-    });
-    if (parsed.success) records.push(parsed.data);
+    const permit = toPermit(raw);
+    if (permit) records.push(permit);
     else broken++;
   }
   if (!columns) throw new Error(`빈 CSV: ${path}`);

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "data:fetch": "node --env-file-if-exists=.env.local --import tsx scripts/fetch-genrank.ts",
-    "data:permits": "tsx scripts/load-permits.ts",
+    "data:permits": "node --env-file-if-exists=.env.local --import tsx scripts/load-permits.ts",
     "data:build": "tsx scripts/build-shops.ts",
     "data:report": "tsx scripts/report.ts",
     "test": "vitest run",
