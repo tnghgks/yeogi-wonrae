@@ -1,0 +1,63 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.25rem, calc(50vw - 21.25rem)) 2rem;
+}
+
+.page[data-dark="true"] {
+  background: var(--night);
+  color: var(--day);
+}
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+}
+
+.nav a,
+.footer a {
+  display: inline-grid;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.nav a {
+  justify-items: start;
+  font-weight: 600;
+}
+
+.nav a:last-child {
+  justify-items: end;
+}
+
+.main {
+  flex: 1;
+  padding: 2.25rem 0 3rem;
+}
+
+.main h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2.125rem, 9vw, 3.25rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.main h2 {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+:where(.main) :is(p, ul) {
+  margin: 0 0 0.75rem;
+}
+
+:where(.main) ul {
+  padding-left: 1.25rem;
+}
+
+.footer {
+  font-size: 0.9375rem;
+}

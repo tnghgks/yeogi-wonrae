@@ -1,0 +1,22 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.5s;
+}
+
+.scene[data-ready="true"] {
+  opacity: 1;
+}
+
+.scene canvas {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    transition: none;
+  }
+}

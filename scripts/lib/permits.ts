@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { parse } from "csv-parse";
 import { parseDate } from "@/lib/match/date";
 import { type Permit, permitSchema } from "@/lib/match/permit";
+import { toLocation } from "./location";
 
 // 원본에서 확인된 열 이름만 허용
 const COLUMNS = {
@@ -17,10 +18,15 @@ const COLUMNS = {
   kind: ["업태구분명"],
   area: ["소재지면적"],
 } as const;
+const OPTIONAL = {
+  x: ["좌표정보(X)", "좌표정보X(EPSG5174)", "좌표정보(x)"],
+  y: ["좌표정보(Y)", "좌표정보Y(EPSG5174)", "좌표정보(y)"],
+} as const;
 const UPDATED = ["데이터갱신시점", "데이터갱신일자", "최종수정시점"];
 
 type Column = keyof typeof COLUMNS;
-export type RawPermit = Record<Column, string | null | undefined>;
+type Extra = keyof typeof OPTIONAL;
+export type RawPermit = Record<Column, string | null | undefined> & Partial<Record<Extra, string | null>>;
 
 const text = (v: string | null | undefined) => v?.trim() || null;
 
@@ -30,16 +36,18 @@ export const inDistrict = (raw: RawPermit, district: string) =>
 export function toPermit(raw: RawPermit): Permit | null {
   const status = text(raw.status) ?? "";
   const area = Number(raw.area?.replaceAll(",", ""));
+  const open = /^영업/.test(status);
   const parsed = permitSchema.safeParse({
     id: text(raw.id),
     name: text(raw.name),
-    status: /^영업/.test(status) ? "open" : /폐업/.test(status) ? "closed" : "other",
+    status: open ? "open" : /폐업/.test(status) ? "closed" : "other",
     openedOn: parseDate(raw.openedOn),
     closedOn: parseDate(raw.closedOn),
     jibun: text(raw.jibun),
     road: text(raw.road),
     kind: text(raw.kind),
     area: area > 0 ? area : null,
+    location: open ? toLocation(raw.x, raw.y) : null,
   });
   return parsed.success ? parsed.data : null;
 }
@@ -55,7 +63,10 @@ export function mapColumns(header: string[]) {
   if (missing.length > 0) {
     throw new Error(`CSV 열 없음: ${missing.join(", ")}\n실제 열: ${names.join(", ")}`);
   }
-  return { index, updated: names.findIndex((n) => UPDATED.includes(n)) };
+  const extra = Object.entries(OPTIONAL).map(
+    ([column, aliases]) => [column, names.findIndex((n) => (aliases as readonly string[]).includes(n))] as const,
+  );
+  return { index, extra, updated: names.findIndex((n) => UPDATED.includes(n)) };
 }
 
 async function detectEncoding(path: string): Promise<"utf-8" | "euc-kr"> {
@@ -95,9 +106,9 @@ export async function readPermits(path: string, district: string) {
       continue;
     }
     total++;
-    const { index, updated } = columns;
+    const { index, extra, updated } = columns;
     const raw = Object.fromEntries(
-      Object.entries(index).map(([column, i]) => [column, row[i]]),
+      [...Object.entries(index), ...extra].map(([column, i]) => [column, row[i]]),
     ) as RawPermit;
     if (!inDistrict(raw, district)) continue;
     if (row.length !== width) {

@@ -3,10 +3,10 @@ import type { DigPlan } from "./layout";
 import type { DigStore } from "./store";
 
 export type DigViewProps = {
-  shop: Pick<Shop, "slug" | "name" | "openedOn">;
+  shop: Pick<Shop, "slug" | "name">;
   plan: DigPlan;
   store: DigStore;
   reducedMotion: boolean;
-  // 간판을 문지른 위치(0~1)
+  // 간판을 문지른 위치. 왼쪽 위 기준 0~1
   onRub: (u: number, v: number) => void;
 };

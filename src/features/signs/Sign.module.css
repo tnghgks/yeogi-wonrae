@@ -1,0 +1,24 @@
+.sign {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.42em 0.62em;
+  font-family: var(--font-title), var(--font-body);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 0.4);
+}
+
+.painted {
+  outline: 2px solid currentColor;
+  outline-offset: -6px;
+}
+
+.minimal {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+
+.dirty {
+  background: #63554a !important;
+  color: transparent !important;
+}

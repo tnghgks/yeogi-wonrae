@@ -1,28 +1,36 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { DigSection } from "@/features/dig/DigSection";
-import { featured, getRegion, publishedRegions } from "@/lib/shops/data";
-import styles from "./page.module.css";
+import { SeoulMap } from "@/features/map/SeoulMap";
+import { Source } from "@/features/shell/Source";
+import { mapAreas, mapPins } from "@/lib/map/pins";
+import { getRegion, latestWeek, publishedRegions } from "@/lib/shops/data";
+import { SITE_NAME } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
+  const pins = mapPins();
+  const regions = publishedRegions.map((slug) => getRegion(slug)!);
   return (
-    <>
-      <section className={styles.intro}>
-        <h1>AI가 추천한 맛집, 여기 원래 뭐였지?</h1>
-        <p>맛집 앞을 파 내려가면 같은 주소에 있던 옛 음식점이 나와요.</p>
-      </section>
-      <section className={styles.dig} aria-label={`${featured.name} 옛 가게`}>
-        <DigSection shop={featured} />
-      </section>
-      <nav className={styles.regions} aria-label="동네">
-        {publishedRegions.map((slug) => {
-          const region = getRegion(slug)!;
-          return (
-            <Link key={slug} href={`/${slug}`}>
-              {region.name} 맛집 {region.shops.length}곳 보기
+    <main>
+      <SeoulMap
+        title={SITE_NAME}
+        pins={pins}
+        area={mapAreas(pins)[0]!}
+        listPath={`/${regions[0]!.slug}`}
+        source={<Source week={latestWeek(regions.flatMap((r) => r.shops))} />}
+      />
+      <noscript>
+        <p style={{ textAlign: "center" }}>
+          AI가 추천한 맛집 앞을 파면, 그 주소에 있던 옛 음식점이 나와요.
+          <br />
+          {regions.map((r) => (
+            <Link key={r.slug} href={`/${r.slug}`}>
+              {r.name} 맛집 {r.shops.length}곳 보기
             </Link>
-          );
-        })}
-      </nav>
-    </>
+          ))}
+        </p>
+      </noscript>
+    </main>
   );
 }

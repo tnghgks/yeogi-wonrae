@@ -1,82 +1,72 @@
-.stage {
-  display: flex;
-  flex-direction: column;
-  height: clamp(30rem, calc(100svh - var(--above, 6rem)), 48rem);
-  overflow: hidden;
-  background: var(--yellow);
-  color: var(--ink);
-}
-
-.view {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
 .year {
   position: absolute;
-  top: 0;
+  top: clamp(3.5rem, 9vh, 5.75rem);
+  right: 0;
   left: 0;
   margin: 0;
-  padding: 0.625rem 0.875rem;
-  background: var(--ink);
-  color: var(--yellow);
-  font-family: var(--font-title), sans-serif;
-  font-size: 2.75rem;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.panel {
-  padding: 0.875rem 1rem 1rem;
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.message {
-  display: flow-root;
-  min-height: 3.875rem;
-  margin: 0 0 0.75rem;
-  font-size: 1.0625rem;
-}
-
-.message strong {
-  font-size: 1.25rem;
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.controls :is(button, a) {
-  display: grid;
-  flex: 1 1 calc(50% - 0.25rem);
-  place-items: center;
-  min-height: 3.5rem;
-  padding: 0.5rem;
-  border: 0;
-  background: var(--yellow);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.125rem;
+  font-size: clamp(4rem, 20vw, 9.25rem);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  opacity: 0;
+}
+
+.year[data-on="true"] {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+
+.year[data-long="true"] {
+  font-size: clamp(2.875rem, 13.5vw, 6.5rem);
+}
+
+.next {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  color: inherit;
   text-decoration: none;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 35rem;
+  max-height: 82%;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: rgb(10 7 5 / 0.45);
+}
+
+.paper {
+  padding: 1.75rem 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.close {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.close button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
-}
-
-.controls :is(button, a):focus-visible {
-  outline-color: var(--paper);
-}
-
-.controls .dig {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.controls .dig:active {
-  background: #fff;
 }

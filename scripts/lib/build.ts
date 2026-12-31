@@ -124,6 +124,7 @@ export function buildShops(input: {
         region,
         name,
         address: { jibun: permit.jibun ?? permit.road!, road: permit.road },
+        location: permit.location,
         permitId: permit.id,
         openedOn: permit.openedOn!,
         picks,

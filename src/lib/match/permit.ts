@@ -12,6 +12,8 @@ export const permitSchema = z.object({
   road: z.string().nullable(),
   kind: z.string().nullable(),
   area: z.number().positive().nullable(),
+  // 영업 중인 가게의 경도, 위도
+  location: z.tuple([z.number(), z.number()]).nullable().default(null),
 });
 
 export const permitFileSchema = z.object({

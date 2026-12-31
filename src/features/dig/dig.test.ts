@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Find } from "@/lib/shops/schema";
-import { depthAt, planDig, yearAt } from "./layout";
-import { type DigState, fromSaved, initialState, reduce, toSaved } from "./machine";
+import { planDig, yearAt } from "./layout";
+import { activeIndex, type DigState, fromSaved, initialState, reduce, toSaved } from "./machine";
 import { createRub } from "./rub";
 
 const find = (openedOn: string, closedOn: string): Find => ({
@@ -15,7 +15,7 @@ const find = (openedOn: string, closedOn: string): Find => ({
   relation: "before",
 });
 const plan = (finds: Find[], openedOn = "2023-10-27") =>
-  planDig({ openedOn, finds, hiddenFindCount: 0 }, "2026-12-30");
+  planDig({ openedOn, finds }, "2026-12-30");
 const four = [
   find("1979-03-07", "2007-09-07"),
   find("2008-01-01", "2010-01-01"),
@@ -32,30 +32,28 @@ describe("깊이", () => {
     expect(yearAt(p, 0)).toBe(2026);
     expect(yearAt(p, p.bottom)).toBe(1979);
   });
+  it("첫 간판은 건물에서 떨어진 깊이", () => {
+    expect(plan([find("2020-01-01", "2026-12-01")], "2026-12-20").stops[0]!.depth).toBeGreaterThan(4);
+  });
   it("파는 시간은 40초 이내", () => {
     for (const p of [plan([]), plan(four), plan([find("1950-01-01", "1990-01-01")])]) {
       expect(p.bottom / p.speed).toBeLessThanOrEqual(40);
     }
   });
-  it("빈 기간과 날짜 깊이", () => {
-    const p = plan([four[0]!]);
-    expect(p.stops[0]!.emptyYears).toBe(16);
-    expect(depthAt(p, "2023-10-27")).toBeGreaterThan(0);
-    expect(depthAt(p, "1950-01-01")).toBeNull();
-  });
 });
 
 describe("파기 상태", () => {
-  const steps = ["pull", "clean", "flip", "hang"] as const;
   it.each([0, 1, 4])("옛 가게 %i곳을 끝까지", (count) => {
     const p = plan(four.slice(0, count));
     let state: DigState = initialState;
     for (let i = 0; i < count; i++) {
       state = reduce(state, { type: "dig", by: 1000 }, p);
-      expect(state).toEqual({ phase: "stuck", depth: p.stops[i]!.depth, hung: i });
+      expect(state).toEqual({ phase: "found", depth: p.stops[i]!.depth, hung: i });
       expect(reduce(state, { type: "dig", by: 1 }, p)).toBe(state);
-      for (const type of steps) state = reduce(state, { type }, p);
-      expect(state).toMatchObject({ phase: "hung", hung: i + 1 });
+      expect(activeIndex(state)).toBe(i);
+      state = reduce(state, { type: "clean" }, p);
+      expect(state).toMatchObject({ phase: "clean", hung: i + 1 });
+      expect(activeIndex(state)).toBe(i);
     }
     state = reduce(state, { type: "dig", by: 0.1 }, p);
     expect(state.phase).toBe("digging");
@@ -63,9 +61,8 @@ describe("파기 상태", () => {
     expect(state).toEqual({ phase: "bottom", depth: p.bottom, hung: count });
     expect(reduce(state, { type: "reset" }, p)).toEqual(initialState);
   });
-  it("순서를 건너뛸 수 없음", () => {
-    const p = plan(four);
-    for (const type of steps) expect(reduce(initialState, { type }, p)).toBe(initialState);
+  it("찾기 전에는 닦을 수 없음", () => {
+    expect(reduce(initialState, { type: "clean" }, plan(four))).toBe(initialState);
   });
 });
 
@@ -73,9 +70,9 @@ describe("이어 하기", () => {
   const p = plan(four);
   const ids = p.stops.map((s) => s.find.permitId);
   const roundTrip = (state: DigState, next = ids) => fromSaved(JSON.stringify(toSaved(state, ids)), next, p);
-  it("건 간판부터 이어짐", () => {
-    const hung: DigState = { phase: "hung", depth: p.stops[1]!.depth, hung: 2 };
-    expect(roundTrip(hung)).toEqual(hung);
+  it("닦은 간판부터 이어짐", () => {
+    const cleaned: DigState = { phase: "clean", depth: p.stops[1]!.depth, hung: 2 };
+    expect(roundTrip(cleaned)).toEqual(cleaned);
     const done: DigState = { phase: "bottom", depth: p.bottom, hung: 4 };
     expect(roundTrip(done)).toEqual(done);
   });
@@ -88,9 +85,8 @@ describe("이어 하기", () => {
 
 it("문지르기", () => {
   const rub = createRub();
-  expect(rub.at(0.5, 0.5)).toBe(false);
+  expect(rub(0.5, 0.5)).toBe(false);
   let done = false;
-  for (let u = 0; u <= 1; u += 0.05) done = rub.at(u, 0.3) || rub.at(u, 0.7);
+  for (let u = 0; u <= 1; u += 0.05) done = rub(u, 0.3) || rub(u, 0.7);
   expect(done).toBe(true);
-  expect(rub.progress).toBe(1);
 });

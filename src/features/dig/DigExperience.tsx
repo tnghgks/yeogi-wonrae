@@ -2,31 +2,52 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Component, type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ShareButton, type SharePayload } from "@/features/share/ShareButton";
-import { duration, periodOf, RELATIONS } from "@/lib/shops/labels";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type SharePayload, useShare } from "@/features/share/useShare";
+import { periodOf, RELATIONS } from "@/lib/shops/labels";
 import type { Shop } from "@/lib/shops/schema";
+import { hasWebGL, useReducedMotion } from "@/features/shell/device";
+import stage from "@/features/shell/Stage.module.css";
 import styles from "./DigExperience.module.css";
 import { DigFallback } from "./DigFallback";
 import { planDig, yearAt } from "./layout";
-import { canDig, digKey, type DigState } from "./machine";
+import { activeIndex, canDig, digKey, type Phase } from "./machine";
 import { createRub } from "./rub";
 import { createDigStore } from "./store";
 
 const DigScene = dynamic(() => import("./DigScene").then((m) => m.DigScene), { ssr: false });
 
-type Mode = "loading" | "3d" | "2d";
+const YEAR_FROM = 2.6;
+const DARK_FROM = 2.9;
 
-type Props = { shop: Shop; share: SharePayload; nextPath: string };
+const ACTIONS: Record<Phase, string> = {
+  street: "꾹 눌러 파기",
+  digging: "꾹 눌러 파기",
+  found: "문질러서 털기",
+  clean: "더 파기",
+  bottom: "공유",
+};
 
-export function DigExperience({ shop, share, nextPath }: Props) {
+type Props = {
+  shop: Pick<Shop, "slug" | "region" | "name" | "openedOn" | "finds" | "permitsAsOf">;
+  pickCount: number;
+  source: ReactNode;
+  region: { name: string; path: string };
+  nextPath: string;
+  share: SharePayload;
+  // 기록과 출처. 자바스크립트가 없으면 그대로 펼쳐 보임
+  children: ReactNode;
+};
+
+export function DigExperience({ shop, pickCount, source, region, nextPath, share, children }: Props) {
   const [plan] = useState(() => planDig(shop, shop.permitsAsOf));
   const [store] = useState(() => createDigStore(plan, digKey(shop)));
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const [mode, setMode] = useState<Mode>("loading");
-  const [ready, setReady] = useState(false);
+  const [mode, setMode] = useState<"loading" | "3d" | "2d">("loading");
+  const [drawn, setDrawn] = useState(false);
   const reducedMotion = useReducedMotion();
-  const rub = useRef({ sign: -1, tracker: createRub() });
+  const sheet = useRef<HTMLDialogElement>(null);
+  const rub = useRef({ sign: -1, at: createRub() });
 
   useEffect(() => {
     store.restore();
@@ -43,213 +64,174 @@ export function DigExperience({ shop, share, nextPath }: Props) {
     };
   }, [store]);
 
+  const { phase, depth } = state;
+  const done = phase === "bottom";
+
+  // 다 파기 전에는 옛 가게 기록을 접어 둠
+  useEffect(() => {
+    const records = sheet.current?.querySelector("details");
+    if (records) records.open = done;
+  }, [done]);
+
   const onRub = useCallback(
     (u: number, v: number) => {
       const { phase, hung } = store.get();
-      if (phase !== "pulled") return;
-      if (rub.current.sign !== hung) rub.current = { sign: hung, tracker: createRub() };
-      if (rub.current.tracker.at(u, v)) {
+      if (phase !== "found") return;
+      if (rub.current.sign !== hung) rub.current = { sign: hung, at: createRub() };
+      if (rub.current.at(u, v)) {
         rub.current.sign = -1;
         store.dispatch({ type: "clean" });
       }
     },
     [store],
   );
-  const useFlat = useCallback(() => setMode("2d"), []);
-  const onReady = useCallback(() => setReady(true), []);
+  const onReady = useCallback(() => setDrawn(true), []);
+  const onFail = useCallback(() => setMode("2d"), []);
 
   const view = { shop, plan, store, reducedMotion, onRub };
-  const year = yearAt(plan, state.depth);
+  const find = phase === "clean" ? plan.stops[activeIndex(state)]!.find : null;
+  const period = find && periodOf(find);
+  const year = period ?? (done || depth < YEAR_FROM ? null : String(yearAt(plan, depth)));
+  const openSheet = () => sheet.current?.showModal();
 
   return (
-    <div className={`${styles.stage} needs-js`} data-phase={state.phase} data-mode={mode}>
-      <div className={styles.view}>
-        {(mode !== "3d" || !ready) && <DigFallback {...view} />}
-        {mode === "3d" && (
-          <SceneBoundary onError={useFlat}>
-            <DigScene {...view} onReady={onReady} onSlow={useFlat} />
-          </SceneBoundary>
-        )}
-        <p className={styles.year} aria-hidden="true">
-          {year}
-        </p>
+    <>
+      <div
+        className={stage.screen}
+        data-screen
+        data-phase={phase}
+        data-mode={mode}
+        data-dark={depth > DARK_FROM}
+        data-dug={depth > 0}
+      >
+        {mode === "3d" && <DigScene {...view} onReady={onReady} onFail={onFail} />}
+        {mode === "2d" && <DigFallback {...view} />}
+
+        <div className={stage.over}>
+          <nav className={stage.nav}>
+            <Link href={region.path}>{region.name}</Link>
+            <Link href="/museum">박물관</Link>
+          </nav>
+
+          <p className={styles.year} data-on={year !== null} data-long={period !== null && period.length > 4} aria-hidden="true">
+            {year}
+          </p>
+
+          <div className={stage.foot}>
+            <h1 className={phase === "street" ? stage.title : stage.unseen}>{shop.name}</h1>
+            {phase === "street" && (
+              <p className={stage.line}>
+                <button type="button" className="needs-js" onClick={openSheet}>
+                  AI {pickCount}곳 추천
+                </button>
+                {source}
+              </p>
+            )}
+            {find && <p className={stage.line}>{RELATIONS[find.relation]}</p>}
+            {done && (
+              <>
+                <p className={stage.title}>{resultOf(plan.stops.map((s) => s.find.name))}</p>
+                <p className={stage.line}>
+                  <button type="button" onClick={openSheet}>
+                    기록과 출처
+                  </button>
+                </p>
+              </>
+            )}
+            <p className={stage.unseen} role="status">
+              {phase === "found" && "간판을 찾았어요. 흙을 털어 보세요."}
+              {find && `${find.name}, ${period}`}
+            </p>
+            <Action store={store} phase={phase} ready={mode === "2d" || drawn} share={share} />
+            {done && (
+              <Link href={nextPath} className={styles.next}>
+                다음 맛집
+              </Link>
+            )}
+          </div>
+        </div>
       </div>
-      <div className={styles.panel}>
-        <p className={styles.message} aria-live="polite">
-          <Message shop={shop} plan={plan} state={state} />
-        </p>
-        <Controls store={store} state={state} share={share} nextPath={nextPath} />
-      </div>
-    </div>
+
+      <dialog
+        ref={sheet}
+        className={styles.sheet}
+        data-sheet
+        aria-label={`${shop.name} 기록과 출처`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        <div className={styles.paper}>
+          {children}
+          <div className={`${styles.close} needs-js`}>
+            {done && (
+              <button
+                type="button"
+                onClick={() => {
+                  sheet.current?.close();
+                  store.dispatch({ type: "reset" });
+                }}
+              >
+                다시 파기
+              </button>
+            )}
+            <button type="button" onClick={() => sheet.current?.close()}>
+              닫기
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 
-function Message({
-  shop,
-  plan,
-  state,
-}: {
-  shop: Shop;
-  plan: ReturnType<typeof planDig>;
-  state: DigState;
-}) {
-  const stop = plan.stops[state.hung];
-  switch (state.phase) {
-    case "street":
-      return <>{shop.name} 앞이에요. 땅을 파 볼까요?</>;
-    case "digging":
-      return stop && stop.emptyYears > 0 ? (
-        <>{stop.emptyYears}년 동안 음식점 기록이 없는 땅이에요.</>
-      ) : (
-        <>과거로 내려가는 중이에요.</>
-      );
-    case "stuck":
-      return <>뭔가 걸렸어요!</>;
-    case "pulled":
-      return <>흙투성이 간판이에요. 문질러서 털어 보세요.</>;
-    case "cleaned":
-      return <strong>{stop!.find.name}</strong>;
-    case "flipped": {
-      const { find } = stop!;
-      return (
-        <>
-          <strong>
-            {periodOf(find)}, {duration(find.openedOn, find.closedOn)}
-          </strong>
-          <br />
-          {RELATIONS[find.relation]}예요.
-        </>
-      );
-    }
-    case "hung":
-      return <>{plan.stops[state.hung - 1]!.find.name} 간판을 벽에 걸어 뒀어요. 더 파 볼까요?</>;
-    case "bottom": {
-      const total = shop.finds.length + shop.hiddenFindCount;
-      if (total === 0) return <>바닥까지 파 봤는데, 더 오래된 음식점 기록은 안 나왔어요.</>;
-      return (
-        <>
-          바닥이에요. 옛 음식점 {shop.finds.length}곳을 찾았어요.
-          {shop.hiddenFindCount > 0 && ` 이 주소엔 ${shop.hiddenFindCount}곳이 더 묻혀 있어요.`}
-        </>
-      );
-    }
-  }
+function resultOf(names: string[]): string {
+  if (names.length === 0) return "옛 간판은 안 나왔어요";
+  return names.length === 1 ? names[0]! : `옛 간판 ${names.length}개`;
 }
 
-function Controls({
-  store,
-  state,
-  share,
-  nextPath,
-}: { store: ReturnType<typeof createDigStore>; state: DigState } & Omit<Props, "shop">) {
-  const box = useRef<HTMLDivElement>(null);
-  const hadFocus = useRef(false);
-  const { phase } = state;
-  const group = canDig(phase) ? "dig" : phase;
+type ActionProps = {
+  store: ReturnType<typeof createDigStore>;
+  phase: Phase;
+  ready: boolean;
+  share: SharePayload;
+};
 
-  // 버튼이 바뀌어도 키보드 초점 유지
-  useEffect(() => {
-    if (hadFocus.current) box.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
-  }, [group]);
-
-  const step = (type: "pull" | "clean" | "flip" | "hang" | "reset", label: string) => (
-    <button key={type} type="button" onClick={() => store.dispatch({ type })}>
-      {label}
-    </button>
-  );
+function Action({ store, phase, ready, share }: ActionProps) {
+  const { share: send, result } = useShare(share);
+  // 파다가 손을 뗀 것을 다음 단계의 누르기로 세지 않음
+  const began = useRef<Phase | null>(null);
 
   return (
-    <div
-      ref={box}
-      className={styles.controls}
-      onFocus={() => (hadFocus.current = true)}
-      onBlur={(e) => {
-        if (e.relatedTarget) hadFocus.current = false;
+    <button
+      type="button"
+      className={`${stage.action} needs-js`}
+      disabled={!ready}
+      onPointerDown={(e) => {
+        began.current = phase;
+        if (e.button === 0) store.press();
+      }}
+      onPointerUp={store.release}
+      onPointerLeave={store.release}
+      onPointerCancel={store.release}
+      onBlur={store.release}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        if (e.repeat || canDig(phase)) e.preventDefault();
+        if (!e.repeat) store.press();
+      }}
+      onKeyUp={store.release}
+      onClick={(e) => {
+        const byPointer = e.detail > 0;
+        if (byPointer && began.current !== phase) return;
+        if (phase === "found") store.dispatch({ type: "clean" });
+        else if (phase === "bottom") void send();
+        // 화면 낭독기처럼 누르고 있을 수 없으면 다음 간판까지 한 번에
+        else if (!byPointer) store.dispatch({ type: "dig", by: Infinity });
       }}
     >
-      {canDig(phase) && (
-        <button
-          key="dig"
-          type="button"
-          className={styles.dig}
-          onPointerDown={(e) => {
-            if (e.button === 0) store.press();
-          }}
-          onPointerUp={store.release}
-          onPointerLeave={store.release}
-          onPointerCancel={store.release}
-          onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if (e.key !== " " && e.key !== "Enter") return;
-            e.preventDefault();
-            store.press();
-          }}
-          onKeyUp={store.release}
-          onBlur={store.release}
-          onClick={(e) => {
-            // 화면 낭독기처럼 누르고 있을 수 없으면 다음 간판까지 한 번에
-            if (e.detail === 0) store.dispatch({ type: "dig", by: Infinity });
-          }}
-        >
-          꾹 눌러 파기
-        </button>
-      )}
-      {phase === "stuck" && step("pull", "간판 뽑기")}
-      {phase === "pulled" && step("clean", "흙 털기")}
-      {phase === "cleaned" && step("flip", "뒤집어 보기")}
-      {phase === "flipped" && step("hang", "벽에 걸기")}
-      {phase === "bottom" && (
-        <>
-          <ShareButton {...share} />
-          <Link href={nextPath}>다른 맛집 파기</Link>
-          <button key="records" type="button" onClick={showRecords}>
-            기록 전부 보기
-          </button>
-          {step("reset", "처음부터 다시 파기")}
-        </>
-      )}
-    </div>
-  );
-}
-
-function showRecords() {
-  const records = document.querySelector<HTMLDetailsElement>("#records");
-  if (!records) return;
-  records.open = true;
-  records.scrollIntoView();
-}
-
-class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError = () => ({ failed: true });
-  componentDidCatch() {
-    this.props.onError();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
-function hasWebGL(): boolean {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
-}
-
-const motionQuery = "(prefers-reduced-motion: reduce)";
-
-function useReducedMotion() {
-  return useSyncExternalStore(
-    (fn) => {
-      const query = matchMedia(motionQuery);
-      query.addEventListener("change", fn);
-      return () => query.removeEventListener("change", fn);
-    },
-    () => matchMedia(motionQuery).matches,
-    () => false,
+      {ready ? (result ?? ACTIONS[phase]) : "땅을 준비하고 있어요"}
+    </button>
   );
 }

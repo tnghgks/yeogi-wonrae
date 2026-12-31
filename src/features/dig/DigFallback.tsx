@@ -1,19 +1,16 @@
 "use client";
 
-import { type PointerEvent, useSyncExternalStore } from "react";
-import { duration, periodOf } from "@/lib/shops/labels";
-import type { Find } from "@/lib/shops/schema";
-import { eraOf } from "@/features/strata/layout";
-import signs from "@/features/strata/Sign.module.css";
+import { type CSSProperties, type PointerEvent, useSyncExternalStore } from "react";
+import { Sign } from "@/features/signs/Sign";
 import styles from "./DigFallback.module.css";
+import { activeIndex } from "./machine";
 import type { DigViewProps } from "./types";
 
-const PX = 56;
-
 export function DigFallback({ shop, plan, store, onRub }: DigViewProps) {
-  const { phase, depth, hung } = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const active = plan.stops[hung];
-  const inHand = phase === "pulled" || phase === "cleaned" || phase === "flipped";
+  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const { phase, depth } = state;
+  const index = activeIndex(state);
+  const active = phase === "found" || phase === "clean" ? plan.stops[index] : undefined;
 
   const rub = (e: PointerEvent<HTMLElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -21,45 +18,31 @@ export function DigFallback({ shop, plan, store, onRub }: DigViewProps) {
   };
 
   return (
-    <div className={styles.view} aria-hidden="true">
-      <div className={styles.world} style={{ transform: `translateY(${-depth * PX}px)` }}>
+    <div
+      className={styles.view}
+      data-whole={phase === "bottom"}
+      style={{ "--depth": depth, "--bottom": plan.bottom } as CSSProperties}
+      aria-hidden="true"
+    >
+      <div className={styles.world}>
         <div className={styles.shop}>{shop.name}</div>
-        <div className={styles.ground} style={{ height: (plan.bottom + 12) * PX }}>
-          <div className={styles.hole} style={{ height: depth * PX }} />
-          {plan.stops.slice(0, hung).map((s) => (
-            <Sign key={s.find.permitId} find={s.find} style={{ top: s.depth * PX - 76 }} />
+        <div className={styles.ground}>
+          <div className={styles.hole} />
+          {plan.stops.slice(0, index).map((s) => (
+            <div key={s.find.permitId} className={styles.hung} style={{ "--at": s.depth } as CSSProperties}>
+              <Sign find={s.find} />
+            </div>
           ))}
-          {phase === "stuck" && active && (
-            <Sign find={active.find} dirty style={{ top: active.depth * PX - 24, rotate: "-8deg" }} />
-          )}
         </div>
       </div>
-      {inHand && active && (
-        <div
-          key={active.find.permitId}
-          className={styles.hand}
-          style={{ touchAction: phase === "pulled" ? "none" : undefined }}
-          onPointerMove={rub}
-        >
-          {phase === "flipped" ? (
-            <div className={styles.back}>
-              {periodOf(active.find)}
-              <br />
-              {duration(active.find.openedOn, active.find.closedOn)}
-            </div>
-          ) : (
-            <Sign find={active.find} dirty={phase === "pulled"} />
-          )}
+      <div className={styles.shade} style={{ opacity: phase === "bottom" ? 0 : Math.min(0.7, depth / 5) }} />
+      {active && (
+        <div key={active.find.permitId} className={styles.hand}>
+          <div onPointerMove={rub}>
+            <Sign find={active.find} dirty={phase === "found"} />
+          </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Sign({ find, dirty, style }: { find: Find; dirty?: boolean; style?: React.CSSProperties }) {
-  return (
-    <div style={style} className={`${styles.sign} ${signs.sign} ${signs[eraOf(find.openedOn)]}`}>
-      {dirty ? <span className={styles.dirt}>{find.name}</span> : find.name}
     </div>
   );
 }

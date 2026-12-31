@@ -1,13 +1,10 @@
 :root {
-  --ink: #1b1916;
-  --paper: #fbf7ec;
-  --yellow: #ffc61a;
-  --blue: #0a4a9c;
-  --soil: #7a4a28;
-  --soil-deep: #54321b;
-  --soil-line: #b98a5f;
-  --soil-text: #f0dcc4;
-  --line: #d8d0bc;
+  --day: #e8e6e1;
+  --night: #17120f;
+  --ink: #1a1816;
+  --paper: #f7f5f1;
+  --soft: #5f5a53;
+  --font-body: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif;
 }
 
 *,
@@ -17,31 +14,25 @@
 }
 
 html {
-  background: var(--paper);
+  background: var(--day);
   color: var(--ink);
-  font-family: var(--font-body), sans-serif;
-  line-height: 1.6;
+  font-family: var(--font-body);
+  line-height: 1.5;
   word-break: keep-all;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
 }
 
-h1,
-h2 {
-  font-family: var(--font-title), sans-serif;
-  font-weight: 400;
-  line-height: 1.25;
-  text-wrap: balance;
-}
-
 a {
-  color: var(--blue);
+  color: inherit;
+  text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
+  outline: 2px solid currentcolor;
+  outline-offset: 4px;
 }
