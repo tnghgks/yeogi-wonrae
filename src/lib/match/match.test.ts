@@ -25,11 +25,18 @@ const closed = (name: string, openedOn: string | null, closedOn: string | null, 
 
 describe("상호 정리", () => {
   it.each([
-    ["능동미나리 성수점", "능동미나리", "성수점"],
-    ["능동미나리 (성수점)", "능동미나리", "성수점"],
-    ["능동미나리성수점", "능동미나리", "성수점"],
-    ["주식회사 난포 성수 본점", "난포", "성수본점"],
+    ["능동미나리 성수점", "능동미나리", "성수"],
+    ["능동미나리 (성수점)", "능동미나리", "성수"],
+    ["능동미나리성수점", "능동미나리", "성수"],
+    ["능동미나리 성수", "능동미나리", "성수"],
+    ["주식회사 능동미나리 성수지점", "능동미나리", "성수"],
+    ["주식회사 난포 성수 본점", "난포", "성수"],
+    ["오우드 성수2호점", "오우드", "성수2호점"],
+    ["난포 본점", "난포", "본점"],
     ["㈜난포", "난포", null],
+    ["르프리크(LE FREAK)", "르프리크", null],
+    ["목금(木金)", "목금", null],
+    ["(LE FREAK)", "lefreak", null],
     ["소문난성수감자탕", "소문난성수감자탕", null],
     ["성수 반점", "성수반점", null],
     ["커피 전문점", "커피전문점", null],
@@ -37,7 +44,7 @@ describe("상호 정리", () => {
     ["Mia's Kitchen", "miaskitchen", null],
     ["!!", "", null],
   ])("%s", (raw, base, branch) => {
-    expect(cleanName(raw)).toEqual({ base, branch });
+    expect(cleanName(raw)).toMatchObject({ base, branch });
   });
 });
 
@@ -86,6 +93,20 @@ describe("현재 가게 찾기", () => {
   });
   it("지점명이 다르면 검토", () => {
     expect(findCurrent("난포 성수점", [permit({ name: "난포 왕십리점" })]).status).toBe("review");
+  });
+  it("주소가 둘이어도 지점명이 같은 곳이 하나면 확인", () => {
+    const seongsu = permit({ name: "난포 성수점" });
+    const other = permit({ name: "난포 왕십리점", jibun: "서울특별시 성동구 행당동 2" });
+    expect(findCurrent("난포 성수", [other, seongsu])).toEqual({ status: "confirmed", permit: seongsu });
+  });
+  it("다른 호점이나 비슷한 상호가 있으면 검토", () => {
+    expect(findCurrent("난포", [permit({ name: "난포 성수2호점" })]).status).toBe("review");
+    const near = permit({ name: "난포커피", jibun: "서울특별시 성동구 성수동2가 9" });
+    expect(findCurrent("난포", [permit({ name: "난포 서울숲" }), near]).status).toBe("review");
+    expect(findCurrent("난포", [permit({ name: "난포" }), near]).status).toBe("confirmed");
+  });
+  it("띄어쓰기만 다르면 확인", () => {
+    expect(findCurrent("난포성수", [permit({ name: "난포 성수" })]).status).toBe("confirmed");
   });
   it("일부만 같으면 검토, 한 글자는 무시", () => {
     expect(findCurrent("난포", [permit({ name: "난포식당" })]).status).toBe("review");

@@ -72,6 +72,8 @@ it("인용문은 원문 그대로의 문장만", () => {
   expect(pickQuote(text, "난포")).toBe("성수에서는 난포가 유명합니다.");
   expect(pickQuote(text, "미도")).toBeNull();
   expect(pickQuote(text, "없는집")).toBeNull();
+  expect(pickQuote("1. **난포 (성수점)**: 쌈밥이 유명해요. 줄이 길어요.", "난포")).toBe("쌈밥이 유명해요.");
+  expect(pickQuote("- **난포:** 쌈밥이 **유명**해요.", "난포")).toBeNull();
 });
 
 describe("가게 생성", () => {

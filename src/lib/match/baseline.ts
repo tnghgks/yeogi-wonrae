@@ -28,9 +28,12 @@ export const BASELINE = [
   },
 ];
 
-export function checkBaseline(permits: Permit[]) {
+export function checkBaseline(permits: Permit[], reviewed: Record<string, string | null> = {}) {
   return BASELINE.map((expected) => {
-    const match = findCurrent(expected.name, permits);
+    const direct = permits.find((p) => p.id === reviewed[expected.name]);
+    const match = direct
+      ? { status: "confirmed" as const, permit: direct }
+      : findCurrent(expected.name, permits);
     if (match.status !== "confirmed") {
       return { name: expected.name, ok: false, actual: match.status === "none" ? "후보 없음" : match.reason };
     }

@@ -3,7 +3,7 @@ import { checkBaseline } from "@/lib/match/baseline";
 import { permitFileSchema } from "@/lib/match/permit";
 import { REGIONS } from "@/lib/regions";
 import { shopsSchema } from "@/lib/shops/schema";
-import type { Decision } from "./lib/build";
+import { type Decision, overridesSchema } from "./lib/build";
 import { readArgs, run, save } from "./lib/cli";
 import { measure } from "./lib/report";
 
@@ -19,8 +19,10 @@ run(async () => {
     `.cache/build/${region}.json`,
   );
 
+  const overrides = overridesSchema.parse(await readJson("data/overrides.json"))[region] ?? [];
+  const reviewed = Object.fromEntries(overrides.map((o) => [o.name, o.permitId]));
   const metrics = measure(shops, build.decisions);
-  const baseline = region === "seoul-seongdong" ? checkBaseline(permits.records) : [];
+  const baseline = region === "seoul-seongdong" ? checkBaseline(permits.records, reviewed) : [];
   const passed = [...metrics.map((m) => m.pass), ...baseline.map((b) => b.ok)].every(Boolean);
   const pending = build.decisions.filter((d) => d.status === "review");
   const none = build.decisions.filter((d) => d.status === "none");

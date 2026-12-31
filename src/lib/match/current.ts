@@ -18,15 +18,25 @@ export function findCurrent(name: string, permits: Permit[]): MatchResult {
     .map((permit) => ({ permit, ...cleanName(permit.name) }))
     .filter((p) => p.base);
 
-  const same = open.filter((p) => p.base === target.base);
-  if (same.length > 0) {
+  const named = open.filter((p) => p.base === target.base || p.full === target.full);
+  if (named.length > 0) {
+    const sameBranch = named.filter((p) => target.branch && p.branch === target.branch);
+    const same = sameBranch.length > 0 ? sameBranch : named;
     const candidates = same.map((p) => p.permit);
     const review = (reason: string): MatchResult => ({ status: "review", reason, candidates });
     const keys = new Set(candidates.map(keyOf));
     if (keys.size > 1) return review("후보 주소가 둘 이상");
     if (keys.has(null)) return review("주소 해석 불가");
-    if (same.some((p) => p.branch && target.branch && p.branch !== target.branch)) {
+    if (same.some((p) => p.full !== target.full && p.branch && target.branch && p.branch !== target.branch)) {
       return review("지점명이 다름");
+    }
+    if (!same.some((p) => p.full === target.full)) {
+      if (!target.branch && same.some((p) => /\d호점$/.test(p.branch ?? ""))) return review("다른 호점일 수 있음");
+      const rivals = open.filter((p) => p.base !== target.base && p.base.startsWith(target.base));
+      if (rivals.some((p) => !keys.has(keyOf(p.permit)))) {
+        candidates.push(...rivals.map((p) => p.permit));
+        return review("비슷한 상호가 다른 주소에 있음");
+      }
     }
     const dated = candidates.filter((p) => p.openedOn);
     if (dated.length === 0) return review("인허가일 없음");
