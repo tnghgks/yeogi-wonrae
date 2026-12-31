@@ -2,7 +2,7 @@
 
 배포: https://yeogi-wonrae.vercel.app
 
-AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 가게별 기록 페이지까지 완료, 파기 화면 제작 전. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
+AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 성수 128곳에서 3D로 땅을 파고, 찾은 간판을 박물관에 모으고, 한 줄로 공유하는 기능 제공. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
 
 ## 실행
 
@@ -60,3 +60,4 @@ npm run lint
 
 - [GenRank.com](https://www.genrank.com): `GET /api/v2/questions/{slug}/results`
 - 행정안전부 식품 인허가 기록: 공공데이터포털 조회서비스
+- 공유 이미지 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans), SIL Open Font License 1.1 (`assets/BlackHanSans-OFL.txt`)

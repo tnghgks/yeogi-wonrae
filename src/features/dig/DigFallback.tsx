@@ -1,10 +1,10 @@
 "use client";
 
 import { type PointerEvent, useSyncExternalStore } from "react";
-import { duration, yearOf } from "@/lib/shops/labels";
+import { duration, periodOf } from "@/lib/shops/labels";
 import type { Find } from "@/lib/shops/schema";
 import { eraOf } from "@/features/strata/layout";
-import signs from "@/features/strata/Strata.module.css";
+import signs from "@/features/strata/Sign.module.css";
 import styles from "./DigFallback.module.css";
 import type { DigViewProps } from "./types";
 
@@ -43,7 +43,7 @@ export function DigFallback({ shop, plan, store, onRub }: DigViewProps) {
         >
           {phase === "flipped" ? (
             <div className={styles.back}>
-              {yearOf(active.find.openedOn)}~{yearOf(active.find.closedOn)}
+              {periodOf(active.find)}
               <br />
               {duration(active.find.openedOn, active.find.closedOn)}
             </div>

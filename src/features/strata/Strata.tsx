@@ -1,6 +1,7 @@
-import { duration, koreanDate, RELATIONS, yearOf } from "@/lib/shops/labels";
+import { duration, koreanDate, periodOf, RELATIONS, yearOf } from "@/lib/shops/labels";
 import type { Shop } from "@/lib/shops/schema";
-import { eraOf, layoutStrata } from "./layout";
+import { layoutStrata } from "./layout";
+import { Sign } from "./Sign";
 import styles from "./Strata.module.css";
 
 export function Strata({ shop }: { shop: Shop }) {
@@ -30,11 +31,10 @@ export function Strata({ shop }: { shop: Shop }) {
             ) : (
               <article className={styles.find}>
                 <span className={styles.year}>{yearOf(layer.find.closedOn)}</span>
-                <h3 className={`${styles.sign} ${styles[eraOf(layer.find.openedOn)]}`}>{layer.find.name}</h3>
+                <Sign find={layer.find} />
                 <p className={styles.facts}>
                   <strong>
-                    {yearOf(layer.find.openedOn)}~{yearOf(layer.find.closedOn)},{" "}
-                    {duration(layer.find.openedOn, layer.find.closedOn)}
+                    {periodOf(layer.find)}, {duration(layer.find.openedOn, layer.find.closedOn)}
                   </strong>
                   <br />
                   {RELATIONS[layer.find.relation]}

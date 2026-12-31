@@ -1,0 +1,10 @@
+.records summary {
+  padding: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.note {
+  margin: 1rem;
+  font-size: 0.9375rem;
+}

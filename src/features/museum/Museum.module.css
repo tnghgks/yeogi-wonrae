@@ -1,0 +1,42 @@
+.intro {
+  padding: 0.5rem 1rem 1.5rem;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 3rem);
+}
+
+.intro p {
+  margin: 0.5rem 0 0;
+}
+
+.wall {
+  display: grid;
+  gap: 2rem;
+  margin: 0;
+  padding: 2rem 1rem;
+  background: var(--soil-deep);
+  color: var(--paper);
+  list-style: none;
+}
+
+.wall p {
+  margin: 0.5rem 0 0;
+}
+
+.wall a {
+  color: var(--yellow);
+}
+
+.go {
+  display: block;
+  margin: 1rem;
+  padding: 0.875rem 1rem;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}

@@ -1,6 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { eraOf } from "@/features/strata/layout";
-import { duration, RELATIONS, yearOf } from "@/lib/shops/labels";
+import { duration, periodOf, RELATIONS } from "@/lib/shops/labels";
 import type { Find } from "@/lib/shops/schema";
 
 const INK = "#1b1916";
@@ -114,8 +114,7 @@ export function signBack(find: Find, fonts: Fonts) {
     ctx.arc(x, y, 12, 0, Math.PI * 2);
     ctx.fill();
   }
-  const period = `${yearOf(find.openedOn)}~${yearOf(find.closedOn)}`;
-  drawText(ctx, period, (s) => `400 ${s}px ${fonts.title}`, 170, { x: 60, y: 40, w: W - 120, h: 170 });
+  drawText(ctx, periodOf(find), (s) => `400 ${s}px ${fonts.title}`, 170, { x: 60, y: 40, w: W - 120, h: 170 });
   drawText(ctx, duration(find.openedOn, find.closedOn), (s) => `700 ${s}px ${fonts.body}`, 72, {
     x: 60,
     y: 205,
