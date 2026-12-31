@@ -1,45 +1,57 @@
 import {
   Color,
   DirectionalLight,
-  Euler,
-  Group,
+  type Group,
   HemisphereLight,
-  IcosahedronGeometry,
-  InstancedMesh,
   MathUtils,
   Mesh,
   MeshStandardMaterial,
   NeutralToneMapping,
-  Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
+  PMREMGenerator,
   Raycaster,
   Scene,
   SpotLight,
-  type Texture,
+  Sprite,
+  Texture,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { ERAS, eraOf } from "@/features/signs/era";
+import type { Fonts } from "@/features/signs/fonts";
+import { seeded } from "@/lib/random";
 import { activeIndex } from "./machine";
 import { building, LAND, shaded, soilBlock, SOIL_WIDTH, tree } from "./models";
-import { bumpTexture, dirtTexture, type Fonts, seeded, signTexture, soilTexture } from "./textures";
+import { createParticles } from "./particles";
+import { relicModel } from "./relicModels";
+import { type FossilKind, placeRelics } from "./relics";
+import { signModel } from "./signModel";
+import { bumpTexture, soilTexture } from "./textures";
 import type { DigViewProps } from "./types";
 
 const { side: SIDE, back: BACK, front: FRONT, hole: HOLE, wall: WALL } = LAND;
-const SIGN_W = 2.2;
-const SIGN_H = 0.92;
-const CRUMBS = 70;
+// 다 닦은 간판을 크게 터는 시간과 횟수
+const SHAKE_SECONDS = 1.15;
+const SHAKE_SWINGS = 7;
+const MAX_SWING = 0.42;
+// 기록이 끝난 바닥 아래의 화석: 종류, 가로 위치, 바닥에서의 깊이, 크기, 기울기
+const FOSSILS: [FossilKind, number, number, number, number][] = [
+  ["pottery", -2.15, 0.45, 0.8, 0.35],
+  ["skeleton", 0.55, 1.35, 1.35, 0.08],
+  ["ammonite", -1.95, 1.65, 0.75, 0.5],
+  ["shell", -0.85, 0.55, 0.85, -0.35],
+];
 const DAY = new Color("#e8e6e1");
 const NIGHT = new Color("#17120f");
 const MIN_QUALITY = 0.6;
 const SETTLE_SECONDS = 4;
 const HEAD_PX = 56;
-const FOOT_PX = 240;
+const FOOT_PX = 270;
 
 const { clamp, damp, lerp } = MathUtils;
 const unit = (v: number) => clamp(v, 0, 1);
@@ -143,63 +155,63 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
   }
   shapeFloor(0);
 
-  // 튀는 흙
-  const crumbs = new InstancedMesh(
-    new IcosahedronGeometry(1, 0),
-    new MeshStandardMaterial({ color: "#6f6052", roughness: 1, flatShading: true }),
-    CRUMBS,
-  );
-  crumbs.castShadow = true;
-  crumbs.frustumCulled = false;
-  scene.add(crumbs);
-  const bits = Array.from({ length: CRUMBS }, () => ({
-    life: 0,
-    size: 0,
-    at: new Vector3(),
-    speed: new Vector3(),
-    turn: new Euler(),
-  }));
-  const dummy = new Object3D();
-  function burst(count: number, x: number, y: number, z: number, power: number) {
-    if (reducedMotion) return;
-    for (const bit of bits.filter((b) => b.life <= 0).slice(0, count)) {
-      bit.life = 0.7 + Math.random() * 0.4;
-      bit.size = 0.02 + Math.random() ** 2 * 0.085;
-      bit.at.set(x + (Math.random() - 0.5) * 1.7, y + 0.05, z + (Math.random() - 0.5) * 0.9);
-      bit.speed.set((Math.random() - 0.5) * 1.8, (1.2 + Math.random() * 2) * power, Math.random() * 1.1);
-    }
-  }
+  const particles = createParticles(scene, FRONT);
+  const pmrem = new PMREMGenerator(renderer);
+  const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  pmrem.dispose();
 
   // 간판
-  const signs = stops.map(({ find }) => {
-    const print = signTexture(find, fonts, rand);
-    const dirt = dirtTexture(rand);
-    const body = shaded(
-      new RoundedBoxGeometry(SIGN_W + 0.05, SIGN_H + 0.05, 0.13, 3, 0.03),
-      new MeshStandardMaterial({ color: ERAS[eraOf(find.openedOn)].edge, roughness: 0.6, metalness: 0.25 }),
-    );
-    const face = shaded(
-      new PlaneGeometry(SIGN_W, SIGN_H),
-      new MeshStandardMaterial({ map: print, roughness: 0.62, emissive: "#ffffff", emissiveMap: print }),
-    );
-    face.position.z = 0.067;
-    const cover = new Mesh(
-      new PlaneGeometry(SIGN_W + 0.04, SIGN_H + 0.04),
-      new MeshStandardMaterial({ map: dirt.map, transparent: true, bumpMap: bump, bumpScale: 3, roughness: 1 }),
-    );
-    cover.position.z = 0.074;
-    cover.receiveShadow = true;
-    const group = new Group();
-    group.add(body, face, cover);
-    scene.add(group);
-    return { group, face, cover, wipe: dirt.wipe, place: 0, tilt: rand() > 0.5 ? 0.34 : -0.34 };
-  });
+  const signOf = ({ sign: spec }: (typeof stops)[number]) => {
+    const model = signModel(spec, fonts, room.texture, bump, rand);
+    scene.add(model.group);
+    const tilt = rand() > 0.5 ? 0.34 : -0.34;
+    return { ...model, spec, tilt, place: 0, swing: 0, speed: 0, shake: 0, swung: 0, on: 0 };
+  };
+  const signs: ReturnType<typeof signOf>[] = [];
+  const buildSigns = (count: number) => {
+    while (signs.length < Math.min(count, stops.length)) signs.push(signOf(stops[signs.length]!));
+  };
+  // 화면을 먼저 보여 주고 나머지는 한 개씩 준비
+  buildSigns(activeIndex(store.get()) + 1);
+
+  // 땅속 물건. 그 깊이까지 파야 드러남
+  type Buried = { group: Group; depth: number; fossil: boolean; shown: number; z: number; lift: number; size: number };
+  const buried: Buried[] = [];
+  const bury = (b: Buried) => {
+    b.group.visible = false;
+    scene.add(b.group);
+    buried.push(b);
+  };
+  const waiting: (() => void)[] = [
+    ...stops.map((_, i) => () => buildSigns(i + 1)),
+    ...placeRelics(plan, seeded(`${shop.slug}/땅속`)).map((r) => () => {
+      const group = relicModel(r.kind, room.texture);
+      group.position.set(r.x, -r.depth, r.spot === "back" ? WALL : FRONT);
+      group.rotation.set(-0.12, r.turn * 0.35, r.turn);
+      bury({ group, depth: r.depth + 0.1, fossil: false, shown: 0, z: group.position.z, lift: 0.06, size: 1.12 });
+    }),
+    ...FOSSILS.map(([kind, x, below, size, turn]) => () => {
+      const group = relicModel(kind, room.texture);
+      group.position.set(x, -bottom - below, FRONT);
+      group.rotation.set(0, 0, turn);
+      bury({ group, depth: bottom, fossil: true, shown: 0, z: FRONT, lift: -0.02, size });
+    }),
+  ];
+  let preparing = 0;
+  function prepare() {
+    waiting.shift()?.();
+    wake();
+    if (waiting.length > 0) preparing = window.setTimeout(prepare, 40);
+  }
 
   const view = { depth: 0, y: 0, dark: 0, zoom: 0, shake: 0, yaw: 0, yawTo: 0, lid: 0 };
   const target = new Vector3();
   const size = { w: 1, h: 1 };
   const started = performance.now();
   let chop = 0;
+  let drizzle = 0;
+  let phaseSeen = store.get().phase;
+  let rubbedAt: number | null = null;
   let quality = 1;
   let slow = 0;
   let awake = SETTLE_SECONDS;
@@ -246,6 +258,36 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
     resize();
   }
 
+  const burst: typeof particles.burst = (b) => {
+    if (!reducedMotion) particles.burst(b);
+  };
+
+  // 문지른 힘으로 기울었다가 튕겨 돌아옴. 다 닦으면 크게 털기
+  function swingOf(sign: (typeof signs)[number], dt: number): number {
+    sign.speed += (-95 * sign.swing - 5.5 * sign.speed) * dt;
+    sign.swing = clamp(sign.swing + sign.speed * dt, -MAX_SWING, MAX_SWING);
+    if (sign.shake <= 0) return sign.swing;
+    sign.shake = Math.max(0, sign.shake - dt);
+    const t = 1 - sign.shake / SHAKE_SECONDS;
+    for (let i = 0; i < 7; i++) sign.wipe(Math.random(), Math.random());
+    const swung = Math.floor(t * SHAKE_SWINGS + 0.5);
+    if (swung > sign.swung) {
+      sign.swung = swung;
+      const left = 1 - t;
+      burst({
+        at: sign.group.position.clone().setZ(FRONT + 0.6),
+        spread: [sign.spec.w, sign.spec.h * 0.8, 0.1],
+        chunks: 9 * left,
+        crumbs: 60 * left,
+        dust: 4 * left,
+        up: 1,
+        lean: swung % 2 ? 2.6 : -2.6,
+        toward: 0.08,
+      });
+    }
+    return sign.swing + Math.sin(t * SHAKE_SWINGS * Math.PI) * 0.34 * Math.exp(-1.4 * t);
+  }
+
   function render(dt: number) {
     const state = store.get();
     const { phase } = state;
@@ -255,11 +297,27 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
       chop += dt * 3.4;
       if (chop > 1) {
         chop -= 1;
-        burst(12, 0, -view.depth, 1.1, 1);
+        burst({ at: new Vector3(0, -view.depth, 1.1), spread: [2.2, 0, 1.7], chunks: 12, crumbs: 74, dust: 8, up: 5.4, toward: 0.16 });
         shapeFloor(state.depth * 3);
         if (!reducedMotion) view.shake = 1;
         navigator.vibrate?.(8);
       }
+      // 벽에서 계속 부스러지는 흙
+      drizzle += dt * 26;
+      for (; drizzle > 1; drizzle--) {
+        const x = (Math.random() > 0.5 ? 1 : -1) * (HOLE - 0.1);
+        const y = -view.depth + 0.6 + Math.random() * Math.min(2.4, view.depth);
+        burst({ at: new Vector3(x, y, 1.2), spread: [0.1, 0.2, 1.8], crumbs: 1, up: 0.3, lean: x > 0 ? -0.5 : 0.5 });
+      }
+    }
+    if (phase !== phaseSeen) {
+      if (phase === "clean" && phaseSeen === "found" && !reducedMotion) {
+        const sign = signs[activeIndex(state)]!;
+        sign.shake = SHAKE_SECONDS;
+        sign.swung = 0;
+      }
+      rubbedAt = null;
+      phaseSeen = phase;
     }
     // 한 삽씩 내려가는 리듬
     const depthTo = Math.max(0, state.depth - (digging ? (1 - ease(chop)) * 0.12 : 0));
@@ -300,7 +358,7 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
     view.y = damp(view.y, lerp(focus, whole, zoom), 9, dt);
     const pitch = 0.2 + street * 0.22 - zoom * 0.12;
     const yaw = lerp(0.1 + street * 0.42, 0.26, zoom) + view.yaw;
-    const jolt = Math.sin(seconds * 60) * view.shake * 0.018;
+    const jolt = Math.sin(seconds * 60) * view.shake * 0.03;
     const lower = (narrow * (0.35 + street * 0.65) + street * 0.5) * (1 - zoom);
     target.set(0, view.y + jolt - lower, 0.3);
     camera.position
@@ -310,11 +368,13 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
     camera.lookAt(target);
 
     const active = activeIndex(state);
+    buildSigns(active + 1);
     signs.forEach((sign, i) => {
-      const { group, face, cover } = sign;
+      const { group, cover, spec } = sign;
       const at = stops[i]!.depth;
       const inHand = i === active && (phase === "found" || phase === "clean");
       const onWall = i < active;
+      const cleaned = onWall || (inHand && phase === "clean");
       // 0 땅속, 1 손에 듦, 2 벽에 걸림
       sign.place = damp(sign.place, onWall ? 2 : inHand ? 1 : 0, onWall ? 5 : 4.2, dt);
       group.visible = sign.place > 0.004 || (i === active && at - view.depth < 0.5);
@@ -322,37 +382,44 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
       const hand = ease(unit(sign.place));
       const wall = ease(unit(sign.place - 1));
       const held = hand * (1 - wall);
-      const sway = reducedMotion ? 0 : held * Math.sin(seconds * 1.1) * 0.012;
+      const angle = held * swingOf(sign, dt) + (reducedMotion ? 0 : held * Math.sin(seconds * 1.1) * 0.012);
+      const scale = lerp(0.86 + held * 0.36, Math.min(1.86, 2.2 / spec.h), wall * zoom);
+      // 위쪽을 잡고 흔드는 움직임
+      const hang = (spec.h / 2) * scale + 0.3;
       group.position.set(
-        0,
-        lerp(-at - 0.12, -at + 1.35, hand) + Math.sin(hand * Math.PI) * 0.35 - wall * 0.55,
-        lerp(1.15, FRONT + 0.35, hand) + wall * (WALL - FRONT - 0.25) + zoom * wall * 2.3,
+        Math.sin(angle) * hang,
+        lerp(-at - 0.12, -at + 1.35, hand) + Math.sin(hand * Math.PI) * 0.35 - wall * 0.55 + (1 - Math.cos(angle)) * hang,
+        lerp(1.15, FRONT + 0.35, hand) + wall * (WALL - FRONT - 0.2) + zoom * wall * 2.3,
       );
-      group.rotation.set((1 - hand) * -0.7, (1 - hand) * 0.25 + held * yaw * 0.7, (1 - hand) * sign.tilt + sway);
-      group.scale.setScalar(0.86 + held * 0.36 + wall * zoom);
+      group.rotation.set(
+        (1 - hand) * -0.7,
+        (1 - hand) * 0.25 + held * yaw * 0.7 + angle * 0.45,
+        (1 - hand) * sign.tilt + angle,
+      );
+      group.scale.setScalar(scale);
+
+      sign.on = damp(sign.on, cleaned && sign.shake < 0.3 ? 1 : 0, 6, dt);
+      const flicker = reducedMotion || sign.on > 0.93 || Math.sin(seconds * 61) > -0.3 ? 1 : 0.25;
       // 벽에 건 간판은 바닥에 닿을 때까지 어둡게
-      face.material.emissiveIntensity = wall * zoom * 0.62;
-      face.material.color.setScalar(1 - wall * (1 - zoom) * 0.8);
-      if (onWall) cover.material.opacity = 0;
-      else if (phase === "clean" && inHand) cover.material.opacity = damp(cover.material.opacity, 0, 7, dt);
-      cover.visible = cover.material.opacity > 0.01;
+      sign.shade(sign.on * flicker, wall * zoom, wall * (1 - zoom));
+      const { material } = cover;
+      if (onWall) material.opacity = 0;
+      else if (cleaned && sign.shake < SHAKE_SECONDS * 0.55) material.opacity = damp(material.opacity, 0, 8, dt);
+      cover.visible = material.opacity > 0.01;
     });
 
-    bits.forEach((bit, i) => {
-      if (bit.life > 0) {
-        bit.life -= dt;
-        bit.speed.y -= 9 * dt;
-        bit.at.addScaledVector(bit.speed, dt);
-        bit.turn.x += dt * 6;
-        if (bit.at.y < -view.depth && bit.speed.y < 0 && bit.at.z < FRONT) bit.speed.set(0, 0, 0);
+    for (const b of buried) {
+      const out = b.fossil ? phase === "bottom" : view.depth > b.depth;
+      if (out && b.shown < 0.01 && !b.fossil && digging) {
+        burst({ at: b.group.position.clone().setZ(b.z + 0.1), spread: [0.4, 0.3, 0], crumbs: 14, dust: 1, up: 1.4 });
       }
-      dummy.position.copy(bit.at);
-      dummy.rotation.copy(bit.turn);
-      dummy.scale.setScalar(bit.life > 0 ? bit.size * unit(bit.life * 4) : 0);
-      dummy.updateMatrix();
-      crumbs.setMatrixAt(i, dummy.matrix);
-    });
-    crumbs.instanceMatrix.needsUpdate = true;
+      b.shown = damp(b.shown, out ? 1 : 0, 6, dt);
+      b.group.visible = b.shown > 0.01;
+      b.group.position.z = b.z + b.lift - (1 - b.shown) * 0.4;
+      b.group.scale.setScalar(b.size * (0.7 + b.shown * 0.3));
+    }
+
+    particles.update(dt, -view.depth, view.dark * (1 - zoom), camera);
     renderer.render(scene, camera);
   }
 
@@ -363,6 +430,7 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
   // 이어 하던 자리에서 바로 시작
   render(100);
   frame = requestAnimationFrame(step);
+  preparing = window.setTimeout(prepare, 200);
 
   const ray = new Raycaster();
   const point = new Vector2();
@@ -373,6 +441,7 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
     },
     settle() {
       view.yawTo = 0;
+      rubbedAt = null;
       wake();
     },
     // 닦은 위치를 간판의 왼쪽 위 기준 0~1로 돌려줌
@@ -383,25 +452,40 @@ export function createScene(host: HTMLElement, { shop, plan, store, reducedMotio
       point.set((x / size.w) * 2 - 1, 1 - (y / size.h) * 2);
       ray.setFromCamera(point, camera);
       const hit = ray.intersectObject(sign.cover)[0];
-      if (!hit?.uv) return null;
-      if (Math.random() > 0.6) burst(1, hit.point.x, hit.point.y, hit.point.z, 0.3);
+      if (!hit?.uv) {
+        rubbedAt = null;
+        return null;
+      }
+      const push = rubbedAt === null ? 0 : clamp(x - rubbedAt, -40, 40);
+      rubbedAt = x;
+      if (!reducedMotion) sign.speed += push * 0.02;
+      burst({
+        at: hit.point,
+        spread: [0.25, 0.2, 0],
+        chunks: Math.random() > 0.8 ? 1 : 0,
+        crumbs: 4,
+        dust: Math.random() > 0.85 ? 1 : 0,
+        up: 0.7,
+        lean: Math.sign(push) * 1.3,
+      });
       const at: [number, number] = [hit.uv.x, 1 - hit.uv.y];
       sign.wipe(...at);
       return at;
     },
     dispose() {
       cancelAnimationFrame(frame);
+      clearTimeout(preparing);
       observer.disconnect();
       unsubscribe();
-      const textures = new Set<Texture | null>([bump]);
+      const textures = new Set<Texture>([bump]);
       scene.traverse((o) => {
-        if (!(o instanceof Mesh)) return;
+        if (!(o instanceof Mesh || o instanceof Sprite)) return;
         o.geometry.dispose();
-        const material = o.material as MeshStandardMaterial;
-        textures.add(material.map);
-        material.dispose();
+        for (const value of Object.values(o.material)) if (value instanceof Texture) textures.add(value);
+        o.material.dispose();
       });
-      textures.forEach((t) => t?.dispose());
+      textures.forEach((t) => t.dispose());
+      room.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

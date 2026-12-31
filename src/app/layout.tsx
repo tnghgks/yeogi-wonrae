@@ -1,16 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Black_Han_Sans } from "next/font/google";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
-
-// 대체 글꼴(Arial)이 없는 안드로이드에서 글꼴 대기가 바로 실패하지 않도록 끔
-const title = Black_Han_Sans({
-  weight: "400",
-  variable: "--font-title",
-  preload: false,
-  adjustFontFallback: false,
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -33,7 +24,7 @@ const plain = `
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={title.variable}>
+    <html lang="ko">
       <body>
         <noscript>
           <style>{plain}</style>

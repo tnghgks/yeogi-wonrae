@@ -21,6 +21,11 @@
   font-size: clamp(2.875rem, 13.5vw, 6.5rem);
 }
 
+.verdict {
+  max-width: 19rem;
+  text-wrap: balance;
+}
+
 .next {
   display: grid;
   place-items: center;

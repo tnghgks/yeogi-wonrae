@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { seeded } from "@/lib/random";
+import { getRegion } from "@/lib/shops/data";
 import type { Find } from "@/lib/shops/schema";
 import { planDig, yearAt } from "./layout";
 import { activeIndex, type DigState, fromSaved, initialState, reduce, toSaved } from "./machine";
+import { AGES, placeRelics } from "./relics";
 import { createRub } from "./rub";
+import { createDigStore } from "./store";
+import { summaryOf, verdictLines, verdictOf } from "./verdict";
 
 const find = (openedOn: string, closedOn: string): Find => ({
   permitId: `${openedOn}/${closedOn}`,
@@ -39,6 +44,37 @@ describe("깊이", () => {
     for (const p of [plan([]), plan(four), plan([find("1950-01-01", "1990-01-01")])]) {
       expect(p.bottom / p.speed).toBeLessThanOrEqual(40);
     }
+  });
+});
+
+describe("간판이 없는 가게", () => {
+  it("한 번 누르면 손을 떼도 3~5초 안에 바닥까지", () => {
+    const run = (finds: Find[], openedOn: string) => {
+      let now = 0;
+      let next: FrameRequestCallback | null = null;
+      vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => ((next = f), 1));
+      vi.stubGlobal("cancelAnimationFrame", () => (next = null));
+      vi.spyOn(performance, "now").mockImplementation(() => now);
+      const store = createDigStore(plan(finds, openedOn), "k");
+      store.press();
+      store.release();
+      while (next && now < 60_000) {
+        const frame: FrameRequestCallback = next;
+        next = null;
+        frame((now += 16));
+      }
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+      return { phase: store.get().phase, seconds: now / 1000 };
+    };
+    for (const openedOn of ["1976-01-01", "2005-01-01", "2026-12-01"]) {
+      const { phase, seconds } = run([], openedOn);
+      expect(phase).toBe("bottom");
+      expect(seconds).toBeGreaterThan(3);
+      expect(seconds).toBeLessThan(5);
+    }
+    // 간판이 있으면 손을 떼는 순간 멈춤
+    expect(run(four, "2023-10-27")).toEqual({ phase: "street", seconds: 0 });
   });
 });
 
@@ -83,10 +119,62 @@ describe("이어 하기", () => {
   });
 });
 
-it("문지르기", () => {
-  const rub = createRub();
+it.each([
+  { w: 2.3, h: 0.4 },
+  { w: 0.5, h: 1.6 },
+  { w: 1.3, h: 1.3 },
+])("문지르기: 가로 $w, 세로 $h", (size) => {
+  const rub = createRub(size);
   expect(rub(0.5, 0.5)).toBe(false);
   let done = false;
-  for (let u = 0; u <= 1; u += 0.05) done = rub(u, 0.3) || rub(u, 0.7);
+  for (let u = 0; u <= 1; u += 0.05) for (let v = 0.1; v < 1; v += 0.2) done = rub(u, v);
   expect(done).toBe(true);
+});
+
+describe("땅속 물건", () => {
+  const plans = getRegion("seoul-seongdong")!.shops.map((s) => planDig(s, s.permitsAsOf));
+  it("물건의 시대와 그 깊이의 연도가 일치", () => {
+    for (const p of plans) {
+      for (const { kind, depth } of placeRelics(p, seeded("a"))) {
+        const year = yearAt(p, depth);
+        expect(AGES.find((a) => a.from <= year)!.kinds).toContain(kind);
+        expect(depth).toBeLessThan(p.bottom);
+      }
+    }
+  });
+  it("같은 물건이 연달아 나오지 않고 간판 뒤에 가려지지 않음", () => {
+    for (const p of plans) {
+      const relics = placeRelics(p, seeded("b"));
+      relics.slice(1).forEach((r, i) => {
+        expect(r.kind).not.toBe(relics[i]!.kind);
+        expect(r.depth - relics[i]!.depth).toBeGreaterThan(1.6);
+      });
+      for (const r of relics.filter((r) => r.spot === "back")) {
+        expect(p.stops.some((s) => r.depth > s.depth - 1.8 && r.depth < s.depth + 0.2)).toBe(false);
+      }
+    }
+  });
+});
+
+describe("결과 멘트", () => {
+  const { shops } = getRegion("seoul-seongdong")!;
+  it("가게마다 다양하게, 같은 가게는 늘 같은 멘트", () => {
+    const lines = shops.map(verdictOf);
+    expect(new Set(lines).size).toBeGreaterThan(35);
+    expect(shops.map(verdictOf)).toEqual(lines);
+  });
+  it("폐업을 놀리거나 이유를 짐작하는 말 없음", () => {
+    for (const line of shops.flatMap(verdictLines)) {
+      expect(line).not.toMatch(/망한|망했|폐업|실패|못 버|장사가|맛없/);
+      expect(line.length).toBeLessThanOrEqual(32);
+    }
+  });
+  it("간판 수와 기록에 맞는 멘트와 요약", () => {
+    expect(verdictLines({ finds: [] }).some((l) => /두 개|세 개|1980/.test(l))).toBe(false);
+    expect(verdictLines({ finds: four })).toContain("삽이 타임머신이었네요. 1970년대에 도착했어요");
+    const neighbor = { ...four[0]!, relation: "neighbor" as const };
+    expect(verdictLines({ finds: [neighbor] })).not.toContain("이 자리의 전생을 찾았어요");
+    expect(summaryOf({ finds: four })).toBe("옛 간판 4개, 1979~2023");
+    expect(summaryOf({ finds: [four[0]!] })).toBe("가게, 1979~2007");
+  });
 });

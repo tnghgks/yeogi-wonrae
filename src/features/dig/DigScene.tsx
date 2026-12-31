@@ -1,9 +1,10 @@
 "use client";
 
 import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { STYLES } from "@/features/signs/design";
+import { loadFonts } from "@/features/signs/fonts";
 import styles from "./DigScene.module.css";
 import { createScene, type DigSceneHandle } from "./scene";
-import { loadFonts } from "./textures";
 import type { DigViewProps } from "./types";
 
 const RUB_STEP = 14;
@@ -19,7 +20,9 @@ export function DigScene({ shop, plan, store, reducedMotion, onRub, onReady, onF
   useEffect(() => {
     let alive = true;
     const forced = new URLSearchParams(location.search).has("view");
-    loadFonts(shop.name, plan.stops.map((s) => s.find.name)).then((fonts) => {
+    const text = [shop.name, ...plan.stops.map((s) => s.find.name)].join("");
+    const used = plan.stops.map((s) => STYLES[s.sign.design].font);
+    loadFonts(text, ["body", ...used]).then((fonts) => {
       if (!alive) return;
       try {
         const onSlow = forced ? () => {} : onFail;

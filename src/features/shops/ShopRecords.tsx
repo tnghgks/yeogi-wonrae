@@ -63,7 +63,7 @@ export function ShopRecords({ shop }: { shop: Shop }) {
 
       <p className={styles.note}>
         행정안전부 식품 인허가 기록, {koreanDate(shop.permitsAsOf)} 기준이에요. 같은 주소의 다른 층이나 옆 칸일 수
-        있어요. 건물과 간판 모양은 상상해서 그렸어요. <Link href="/about">기록을 읽는 법</Link>{" "}
+        있어요. 건물과 간판 모양, 땅속 물건은 상상해서 그렸어요. <Link href="/about">기록을 읽는 법</Link>{" "}
         <a href={issue}>잘못된 기록 알려주기</a>
       </p>
     </div>

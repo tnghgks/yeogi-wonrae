@@ -1,29 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { digKey, foundIn } from "@/features/dig/machine";
+import type { SignSpec } from "@/features/signs/design";
 import { Sign } from "@/features/signs/Sign";
-import { periodOf, yearOf } from "@/lib/shops/labels";
+import { periodOf } from "@/lib/shops/labels";
 import type { Find } from "@/lib/shops/schema";
-import { collect } from "./collect";
+import { arrange, collect, type FoundSign, type Order, ORDERS } from "./collect";
 import styles from "./Museum.module.css";
+
+const ORDER_KEY = "yeogi:museum-order";
 
 export type MuseumShop = {
   region: string;
   slug: string;
   name: string;
   path: string;
-  finds: Pick<Find, "permitId" | "name" | "openedOn" | "closedOn">[];
+  finds: { find: Pick<Find, "name" | "openedOn" | "closedOn" | "kind">; sign: SignSpec }[];
 };
 
 export function Museum({ shops, listPath }: { shops: MuseumShop[]; listPath: string }) {
-  const [signs, setSigns] = useState<ReturnType<typeof collect> | null>(null);
+  const [signs, setSigns] = useState<FoundSign[] | null>(null);
+  const [order, setOrder] = useState<Order>("연도순");
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 저장소에서만 읽을 수 있는 값
-    setSigns(collect(shops, readFound));
+    /* eslint-disable react-hooks/set-state-in-effect -- 브라우저 저장소에서만 읽을 수 있는 값 */
+    setSigns(collect(shops, (shop) => foundIn(read(digKey(shop)))));
+    setOrder(ORDERS.find((o) => o === read(ORDER_KEY)) ?? "연도순");
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [shops]);
+
+  const groups = useMemo(() => arrange(signs ?? [], order), [signs, order]);
 
   if (!signs) {
     return (
@@ -46,30 +54,54 @@ export function Museum({ shops, listPath }: { shops: MuseumShop[]; listPath: str
   return (
     <>
       <h1>찾은 간판 {signs.length}</h1>
-      <ul className={styles.wall}>
-        {signs.map(({ find, shop }) => (
-          <li key={find.permitId} style={{ fontSize: sizeOf(find) }}>
-            <Link href={shop.path} aria-label={`${find.name}, ${shop.name}에서 찾음`}>
-              <Sign find={find} />
-            </Link>
-            <p>{periodOf(find)}</p>
-          </li>
-        ))}
-      </ul>
+      {signs.length > 1 && (
+        <div className={styles.orders} role="group" aria-label="정렬">
+          {ORDERS.map((o) => (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={o === order}
+              onClick={() => {
+                setOrder(o);
+                write(ORDER_KEY, o);
+              }}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+      )}
+      {groups.map(([title, list]) => (
+        <section key={title} className={styles.group}>
+          <h2>{title}</h2>
+          <ul className={styles.wall}>
+            {list.map(({ find, sign, shop }) => (
+              <li key={sign.id}>
+                <Link href={shop.path} aria-label={`${find.name}, ${periodOf(find)}, ${shop.name}에서 찾음`}>
+                  <Sign spec={sign} />
+                </Link>
+                <p>{periodOf(find)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
 
-// 오래 영업한 가게일수록 큰 간판
-function sizeOf({ openedOn, closedOn }: Pick<Find, "openedOn" | "closedOn">) {
-  const years = yearOf(closedOn) - yearOf(openedOn);
-  return years > 20 ? "2.5rem" : years > 8 ? "1.875rem" : "1.375rem";
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
-function readFound(shop: MuseumShop): string[] {
+function write(key: string, value: string) {
   try {
-    return foundIn(localStorage.getItem(digKey(shop)));
+    localStorage.setItem(key, value);
   } catch {
-    return [];
+    // 저장이 막혀도 정렬은 동작
   }
 }
