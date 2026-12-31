@@ -1,6 +1,18 @@
 # 여기 원래 뭐였지?
 
-AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 데이터 판정 완료, 화면 제작 전. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
+AI가 추천한 맛집 앞을 파면 그 주소에 있던 옛 음식점이 나오는 모바일 웹. 가게별 기록 페이지까지 완료, 파기 화면 제작 전. 전체 계획은 [docs/PLAN.md](docs/PLAN.md).
+
+## 실행
+
+저장소에 데이터가 포함되어 있어 키 없이 실행 가능.
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # 배포용 빌드
+```
+
+배포 주소가 Vercel 기본 주소가 아니면 `SITE_URL` 환경 변수에 지정.
 
 ## 데이터 만들기
 
@@ -39,6 +51,7 @@ npm run data:report    # docs/DATA-CHECK.md 작성
 ```bash
 npm test
 npm run typecheck
+npm run lint
 ```
 
 ## 데이터 출처

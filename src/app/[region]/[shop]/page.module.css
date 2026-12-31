@@ -1,0 +1,68 @@
+.head {
+  padding: 0.5rem 1rem 1.5rem;
+}
+
+.head h1 {
+  margin: 0.5rem 0;
+  font-size: clamp(2rem, 9vw, 3rem);
+  overflow-wrap: anywhere;
+}
+
+.head p {
+  margin: 0;
+}
+
+.heading {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 1.5rem;
+}
+
+.note {
+  margin: 1rem;
+  font-size: 0.9375rem;
+}
+
+.pick {
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.pick h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.pick p {
+  margin: 0.25rem 0;
+}
+
+.pick blockquote {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: #efe7d3;
+}
+
+.pick blockquote p {
+  margin: 0;
+}
+
+.pick cite {
+  font-size: 0.9375rem;
+  font-style: normal;
+}
+
+.actions {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.actions a {
+  padding: 0.875rem 1rem;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
