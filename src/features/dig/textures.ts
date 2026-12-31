@@ -1,44 +1,9 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
-import { ERAS, eraOf } from "@/features/signs/era";
-import type { Find } from "@/lib/shops/schema";
-import { DIRT } from "./rub";
+import type { Fonts } from "@/features/signs/fonts";
+import { canvasOf } from "@/features/signs/paint";
+import type { Random } from "@/lib/random";
 
-export type Fonts = { title: string; body: string };
-export type Random = () => number;
-
-// 같은 가게는 늘 같은 모양
-export function seeded(text: string): Random {
-  let h = 2166136261;
-  for (const c of text) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^= h >>> 16) >>> 0) / 4294967296;
-  };
-}
-
-export async function loadFonts(shopName: string, signNames: string[]): Promise<Fonts> {
-  const css = getComputedStyle(document.documentElement);
-  const fonts = {
-    title: css.getPropertyValue("--font-title").trim() || "sans-serif",
-    body: css.getPropertyValue("--font-body").trim() || "sans-serif",
-  };
-  const text = [shopName, ...signNames].join("");
-  await Promise.allSettled([
-    document.fonts.load(`400 80px ${fonts.title}`, text),
-    document.fonts.load(`700 80px ${fonts.body}`, text),
-  ]);
-  return fonts;
-}
-
-function canvas(width: number, height: number) {
-  const el = document.createElement("canvas");
-  el.width = width;
-  el.height = height;
-  return [el, el.getContext("2d")!] as const;
-}
-
-function toTexture(el: HTMLCanvasElement, color = true) {
+export function toTexture(el: HTMLCanvasElement, color = true) {
   const t = new CanvasTexture(el);
   if (color) t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
@@ -55,7 +20,7 @@ export function soilTexture(depth: number, width: number, rand: Random) {
   const [w, h] = [1024, 4096];
   const px = h / depth;
   const ux = w / width;
-  const [el, c] = canvas(w, h);
+  const [el, c] = canvasOf(w, h);
   const waves = Array.from({ length: 16 }, (_, k) => ({
     f: k + 1,
     phase: rand() * 6.28,
@@ -100,7 +65,7 @@ export function soilTexture(depth: number, width: number, rand: Random) {
     y += 0.55 + rand() * 1.05;
   }
 
-  const [grain, gc] = canvas(256, 256);
+  const [grain, gc] = canvasOf(256, 256);
   const data = gc.createImageData(256, 256);
   for (let k = 0; k < data.data.length; k += 4) {
     const v = rand() * 255;
@@ -125,7 +90,7 @@ export function soilTexture(depth: number, width: number, rand: Random) {
 
 export function bumpTexture(rand: Random) {
   const size = 512;
-  const [el, c] = canvas(size, size);
+  const [el, c] = canvasOf(size, size);
   c.fillStyle = "#808080";
   c.fillRect(0, 0, size, size);
   for (let i = 0; i < 2600; i++) {
@@ -148,7 +113,7 @@ export function bumpTexture(rand: Random) {
 }
 
 export function shopSignTexture(name: string, fonts: Fonts) {
-  const [el, c] = canvas(1024, 150);
+  const [el, c] = canvasOf(1024, 150);
   c.fillStyle = "#1a1816";
   c.textAlign = "center";
   c.textBaseline = "middle";
@@ -157,82 +122,4 @@ export function shopSignTexture(name: string, fonts: Fonts) {
   while (c.measureText(name).width > 940);
   c.fillText(name, 512, 80);
   return toTexture(el);
-}
-
-function signLines(name: string): string[] {
-  const length = [...name].length;
-  if (length <= 8) return [name];
-  const bracket = name.indexOf("(");
-  const cut = bracket > 0 ? bracket : name.lastIndexOf(" ", Math.ceil(length / 2) + 2);
-  return cut > 0 ? [name.slice(0, cut).trim(), name.slice(cut).trim()] : [name];
-}
-
-export function signTexture(find: Find, fonts: Fonts, rand: Random) {
-  const era = eraOf(find.openedOn);
-  const { background, ink } = ERAS[era];
-  const [w, h] = [1100, 460];
-  const [el, c] = canvas(w, h);
-  c.fillStyle = background;
-  c.fillRect(0, 0, w, h);
-  if (era === "painted") {
-    c.strokeStyle = ink;
-    c.lineWidth = 10;
-    c.strokeRect(30, 30, w - 60, h - 60);
-  }
-
-  const lines = signLines(find.name);
-  let size = lines.length > 1 ? 150 : 230;
-  do c.font = era === "minimal" ? `700 ${(size -= 4)}px ${fonts.body}` : `400 ${(size -= 4)}px ${fonts.title}`;
-  while (Math.max(...lines.map((l) => c.measureText(l).width)) > w - 150);
-  c.fillStyle = ink;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  lines.forEach((l, i) => c.fillText(l, w / 2, h / 2 + 8 + (i - (lines.length - 1) / 2) * size * 1.12));
-
-  // 가장자리로 갈수록 짙은 얼룩
-  const margin = (length: number, band: number) => (rand() > 0.5 ? rand() ** 2 * band : length - rand() ** 2 * band);
-  for (let i = 0; i < 260; i++) {
-    const nearEdge = rand() > 0.35;
-    const x = nearEdge && rand() > 0.5 ? margin(w, 90) : rand() * w;
-    const y = nearEdge ? margin(h, 70) : rand() * h;
-    c.fillStyle = `rgba(${nearEdge ? "110,66,34" : "90,70,50"},${0.05 + rand() * 0.16})`;
-    c.beginPath();
-    c.ellipse(x, y, 1 + rand() ** 3 * 22, 1 + rand() ** 3 * 13, rand() * 3, 0, 7);
-    c.fill();
-  }
-  const stain = c.createLinearGradient(0, 0, 0, h);
-  stain.addColorStop(0, "rgba(80,54,30,.18)");
-  stain.addColorStop(0.4, "rgba(80,54,30,0)");
-  stain.addColorStop(1, "rgba(80,54,30,.16)");
-  c.fillStyle = stain;
-  c.fillRect(0, 0, w, h);
-  return toTexture(el);
-}
-
-export function dirtTexture(rand: Random) {
-  const { width: w, height: h, brush } = DIRT;
-  const [el, c] = canvas(w, h);
-  c.fillStyle = "#63554a";
-  c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 1500; i++) {
-    c.fillStyle = `hsla(28,${11 + rand() * 9}%,${24 + rand() * 24}%,.5)`;
-    c.beginPath();
-    c.ellipse(rand() * w, rand() * h, 1 + rand() ** 3 * 13, 1 + rand() ** 3 * 9, rand() * 3, 0, 7);
-    c.fill();
-  }
-  const map = toTexture(el);
-  return {
-    map,
-    wipe(u: number, v: number) {
-      c.globalCompositeOperation = "destination-out";
-      for (let i = 0; i < 16; i++) {
-        const angle = rand() * 6.28;
-        const r = rand() * brush * 0.8;
-        c.beginPath();
-        c.arc(u * w + Math.cos(angle) * r, v * h + Math.sin(angle) * r, 12 + rand() * 20, 0, 7);
-        c.fill();
-      }
-      map.needsUpdate = true;
-    },
-  };
 }

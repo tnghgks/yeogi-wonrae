@@ -1,19 +1,46 @@
+.orders {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.orders button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.orders button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+  opacity: 1;
+}
+
+.group h2 {
+  margin: 2.25rem 0 1.25rem;
+  font-size: 1.0625rem;
+}
+
 .wall {
+  --unit: 7rem;
+
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 2.25rem 1.75rem;
-  margin: 2rem 0 0;
+  gap: 2rem 1.75rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .wall li {
   max-width: 100%;
-}
-
-.wall a {
-  text-decoration: none;
 }
 
 .wall p {

@@ -12,7 +12,9 @@ import {
   SphereGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { type Fonts, type Random, shopSignTexture } from "./textures";
+import type { Fonts } from "@/features/signs/fonts";
+import type { Random } from "@/lib/random";
+import { shopSignTexture } from "./textures";
 
 // 땅 조각의 크기. 가운데 앞쪽을 파 내려감
 export const LAND = { side: 3.1, back: -2.3, front: 2.1, hole: 1.3, wall: 0.1 };

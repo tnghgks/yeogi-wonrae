@@ -21,6 +21,42 @@
   font-size: clamp(2.875rem, 13.5vw, 6.5rem);
 }
 
+/* 흙이 떨어진 뒤에 나타남 */
+.caption {
+  animation: appear 0.5s 0.6s both;
+}
+
+.caption p:first-child {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.caption p + p {
+  margin-top: 0;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption {
+    animation: none;
+  }
+}
+
+.verdict {
+  max-width: 19rem;
+  text-wrap: balance;
+}
+
 .next {
   display: grid;
   place-items: center;

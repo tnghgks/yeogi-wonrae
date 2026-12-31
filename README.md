@@ -63,4 +63,4 @@ npm run lint
 - 행정안전부 식품 인허가 기록: 공공데이터포털 조회서비스
 - 지도 경계(`npm run data:map`으로 단순화): 본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다.
 - 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1
-- 간판 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans), SIL Open Font License 1.1 (`assets/BlackHanSans-OFL.txt`)
+- 간판 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans), [Do Hyeon](https://fonts.google.com/specimen/Do+Hyeon), [Jua](https://fonts.google.com/specimen/Jua), [Song Myung](https://fonts.google.com/specimen/Song+Myung), SIL Open Font License 1.1 (`assets/*-OFL.txt`)

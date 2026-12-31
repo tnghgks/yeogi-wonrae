@@ -3,7 +3,7 @@ import { duration, weekLabel } from "./labels";
 
 it("영업 기간", () => {
   expect(duration("1979-03-07", "2007-09-07")).toBe("28년 6개월");
-  expect(duration("2016-04-04", "2016-04-25")).toBe("한 달 미만");
+  expect(duration("2016-04-04", "2016-04-25")).toBe("3주");
   expect(duration("2000-01-31", "2001-01-31")).toBe("1년");
 });
 

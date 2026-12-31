@@ -37,8 +37,31 @@ export function duration(from: string, to: string): string {
   const [y1, m1, d1] = from.split("-").map(Number) as [number, number, number];
   const [y2, m2, d2] = to.split("-").map(Number) as [number, number, number];
   const months = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
-  if (months < 1) return "한 달 미만";
+  if (months < 1) {
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+    return days < 7 ? `${Math.max(1, days)}일` : `${Math.floor(days / 7)}주`;
+  }
   const years = Math.floor(months / 12);
   const rest = months % 12;
   return [years && `${years}년`, rest && `${rest}개월`].filter(Boolean).join(" ");
 }
+
+export const GROUPS = ["한식", "중식", "일식", "양식", "카페", "주점", "기타"] as const;
+export type Group = (typeof GROUPS)[number];
+
+const GROUP_WORDS: [Group, RegExp][] = [
+  ["주점", /호프|통닭|대포집|소주방/],
+  ["카페", /커피|까페|카페|다방|찻집/],
+  ["중식", /중국/],
+  ["일식", /일식/],
+  ["양식", /경양식|패스트푸드/],
+  ["한식", /한식|분식|김밥|횟집/],
+];
+
+// 인허가 기록의 업종 표기 25가지를 7가지로 정리
+export const groupOf = (kind: string | null): Group =>
+  GROUP_WORDS.find(([, words]) => kind && words.test(kind))?.[0] ?? "기타";
+
+// 파 내려가며 만나는 순서
+export const newestFirst = <T extends Pick<Find, "permitId" | "closedOn">>(finds: readonly T[]): T[] =>
+  finds.toSorted((a, b) => b.closedOn.localeCompare(a.closedOn) || a.permitId.localeCompare(b.permitId));

@@ -4,16 +4,18 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type SharePayload, useShare } from "@/features/share/useShare";
-import { periodOf, RELATIONS } from "@/lib/shops/labels";
+import { periodOf } from "@/lib/shops/labels";
 import type { Shop } from "@/lib/shops/schema";
 import { hasWebGL, useReducedMotion } from "@/features/shell/device";
 import stage from "@/features/shell/Stage.module.css";
+import { careerOf, placeOf } from "./caption";
 import styles from "./DigExperience.module.css";
 import { DigFallback } from "./DigFallback";
 import { planDig, yearAt } from "./layout";
 import { activeIndex, canDig, digKey, type Phase } from "./machine";
 import { createRub } from "./rub";
 import { createDigStore } from "./store";
+import { summaryOf, verdictOf } from "./verdict";
 
 const DigScene = dynamic(() => import("./DigScene").then((m) => m.DigScene), { ssr: false });
 
@@ -47,20 +49,19 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
   const [drawn, setDrawn] = useState(false);
   const reducedMotion = useReducedMotion();
   const sheet = useRef<HTMLDialogElement>(null);
-  const rub = useRef({ sign: -1, at: createRub() });
+  const rub = useRef<{ sign: number; at: ReturnType<typeof createRub> } | null>(null);
 
   useEffect(() => {
     store.restore();
     const forced = new URLSearchParams(location.search).get("view");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저에서만 알 수 있는 값
     setMode(forced === "2d" || !hasWebGL() ? "2d" : "3d");
-    const stop = () => store.release();
-    addEventListener("blur", stop);
-    document.addEventListener("visibilitychange", stop);
+    addEventListener("blur", store.release);
+    document.addEventListener("visibilitychange", store.release);
     return () => {
-      stop();
-      removeEventListener("blur", stop);
-      document.removeEventListener("visibilitychange", stop);
+      store.stop();
+      removeEventListener("blur", store.release);
+      document.removeEventListener("visibilitychange", store.release);
     };
   }, [store]);
 
@@ -77,13 +78,13 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
     (u: number, v: number) => {
       const { phase, hung } = store.get();
       if (phase !== "found") return;
-      if (rub.current.sign !== hung) rub.current = { sign: hung, at: createRub() };
+      if (rub.current?.sign !== hung) rub.current = { sign: hung, at: createRub(plan.stops[hung]!.sign) };
       if (rub.current.at(u, v)) {
-        rub.current.sign = -1;
+        rub.current = null;
         store.dispatch({ type: "clean" });
       }
     },
-    [store],
+    [store, plan],
   );
   const onReady = useCallback(() => setDrawn(true), []);
   const onFail = useCallback(() => setMode("2d"), []);
@@ -127,11 +128,17 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
                 {source}
               </p>
             )}
-            {find && <p className={stage.line}>{RELATIONS[find.relation]}</p>}
+            {find && (
+              <div key={find.permitId} className={styles.caption}>
+                <p>{careerOf(find)}</p>
+                <p className={stage.line}>{placeOf(find)}</p>
+              </div>
+            )}
             {done && (
               <>
-                <p className={stage.title}>{resultOf(plan.stops.map((s) => s.find.name))}</p>
+                <p className={`${stage.title} ${styles.verdict}`}>{verdictOf(shop)}</p>
                 <p className={stage.line}>
+                  <span>{summaryOf(shop)}</span>
                   <button type="button" onClick={openSheet}>
                     기록과 출처
                   </button>
@@ -140,7 +147,7 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
             )}
             <p className={stage.unseen} role="status">
               {phase === "found" && "간판을 찾았어요. 흙을 털어 보세요."}
-              {find && `${find.name}, ${period}`}
+              {find && `${find.name}, ${period}. ${careerOf(find)}. ${placeOf(find)}`}
             </p>
             <Action store={store} phase={phase} ready={mode === "2d" || drawn} share={share} />
             {done && (
@@ -185,11 +192,6 @@ export function DigExperience({ shop, pickCount, source, region, nextPath, share
   );
 }
 
-function resultOf(names: string[]): string {
-  if (names.length === 0) return "옛 간판은 안 나왔어요";
-  return names.length === 1 ? names[0]! : `옛 간판 ${names.length}개`;
-}
-
 type ActionProps = {
   store: ReturnType<typeof createDigStore>;
   phase: Phase;
@@ -201,6 +203,7 @@ function Action({ store, phase, ready, share }: ActionProps) {
   const { share: send, result } = useShare(share);
   // 파다가 손을 뗀 것을 다음 단계의 누르기로 세지 않음
   const began = useRef<Phase | null>(null);
+  const label = store.auto && phase === "digging" ? "쭉 파고 있어요" : ACTIONS[phase];
 
   return (
     <button
@@ -227,11 +230,12 @@ function Action({ store, phase, ready, share }: ActionProps) {
         if (byPointer && began.current !== phase) return;
         if (phase === "found") store.dispatch({ type: "clean" });
         else if (phase === "bottom") void send();
+        else if (store.auto) store.press();
         // 화면 낭독기처럼 누르고 있을 수 없으면 다음 간판까지 한 번에
         else if (!byPointer) store.dispatch({ type: "dig", by: Infinity });
       }}
     >
-      {ready ? (result ?? ACTIONS[phase]) : "땅을 준비하고 있어요"}
+      {ready ? (result ?? label) : "땅을 준비하고 있어요"}
     </button>
   );
 }
