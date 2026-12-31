@@ -1,0 +1,54 @@
+name: 데이터 갱신
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/data-check]
+    paths: ["scripts/**", "src/lib/**", "data/overrides.json", ".github/workflows/data.yml"]
+
+permissions:
+  contents: write
+
+concurrency: data-${{ github.ref }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: 키 확인
+        id: keys
+        env:
+          READY: ${{ secrets.GENRANK_API_KEY != '' && secrets.DATA_GO_KR_KEY != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          [ "$READY" = true ] || echo "::notice::GENRANK_API_KEY와 DATA_GO_KR_KEY 등록 전이라 수집 생략"
+      - name: 인허가 기록
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: npm run data:permits
+      - name: GenRank 답변
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+        run: npm run data:fetch
+      - name: 대조와 저장
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          npm run data:build
+          npm run data:report
+          git add data docs
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: 가게와 인허가 기록 갱신"
+          git push
