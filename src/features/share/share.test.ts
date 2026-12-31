@@ -33,7 +33,7 @@ describe("다른 맛집", () => {
 
 describe("박물관", () => {
   it("처음부터 다시 파도 찾은 간판 유지", () => {
-    const first = toSaved({ phase: "hung", depth: 3, hung: 1 }, ["a", "b"]);
+    const first = toSaved({ phase: "clean", depth: 3, hung: 1 }, ["a", "b"]);
     const again = toSaved(initialState, ["a", "b"], foundIn(JSON.stringify(first)));
     expect(again).toEqual({ hung: [], done: false, found: ["a"] });
   });

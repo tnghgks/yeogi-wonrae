@@ -23,6 +23,9 @@ export function koreanDate(iso: string): string {
   return `${y}년 ${m}월 ${d}일`;
 }
 
+// 화면에 짧게 쓰는 측정 주
+export const weekLabel = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8))}일 주`;
+
 export const yearOf = (iso: string) => Number(iso.slice(0, 4));
 
 export function periodOf({ openedOn, closedOn }: Pick<Find, "openedOn" | "closedOn">): string {

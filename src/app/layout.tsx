@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Black_Han_Sans, IBM_Plex_Sans_KR } from "next/font/google";
-import Link from "next/link";
+import { Black_Han_Sans } from "next/font/google";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
-import styles from "./layout.module.css";
 
-const title = Black_Han_Sans({ weight: "400", variable: "--font-title", preload: false });
-const body = IBM_Plex_Sans_KR({ weight: ["400", "700"], variable: "--font-body", preload: false });
+// 대체 글꼴(Arial)이 없는 안드로이드에서 글꼴 대기가 바로 실패하지 않도록 끔
+const title = Black_Han_Sans({
+  weight: "400",
+  variable: "--font-title",
+  preload: false,
+  adjustFontFallback: false,
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -16,27 +20,24 @@ export const metadata: Metadata = {
   openGraph: { siteName: SITE_NAME, locale: "ko_KR", type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#ffc61a" };
+export const viewport: Viewport = { themeColor: "#e8e6e1", viewportFit: "cover" };
+
+// 자바스크립트가 없으면 파기 화면 대신 기록을 바로 보여 줌
+const plain = `
+.needs-js{display:none!important}
+[data-screen],[data-screen]>div{position:static!important}
+[data-screen]>div::before{content:none!important}
+[data-sheet]{display:block!important;position:static!important;max-height:none!important;margin:0 auto!important}
+`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${title.variable} ${body.variable}`}>
+    <html lang="ko" className={title.variable}>
       <body>
         <noscript>
-          <style>{".needs-js{display:none!important}"}</style>
+          <style>{plain}</style>
         </noscript>
-        <header className={styles.header}>
-          <Link href="/">{SITE_NAME}</Link>
-          <Link href="/museum">내 박물관</Link>
-        </header>
-        <main className={styles.main}>{children}</main>
-        <footer className={styles.footer}>
-          <p>
-            AI 추천 출처: <a href="https://www.genrank.com">GenRank.com</a>
-            <br />옛 가게 출처: 행정안전부 식품 인허가 기록
-          </p>
-          <Link href="/about">기록을 읽는 법과 한계</Link>
-        </footer>
+        {children}
       </body>
     </html>
   );

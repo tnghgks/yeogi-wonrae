@@ -60,4 +60,5 @@ npm run lint
 
 - [GenRank.com](https://www.genrank.com): `GET /api/v2/questions/{slug}/results`
 - 행정안전부 식품 인허가 기록: 공공데이터포털 조회서비스
-- 공유 이미지 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans), SIL Open Font License 1.1 (`assets/BlackHanSans-OFL.txt`)
+- 화면 글꼴: [Pretendard](https://github.com/orioncactus/pretendard), SIL Open Font License 1.1
+- 간판 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans), SIL Open Font License 1.1 (`assets/BlackHanSans-OFL.txt`)

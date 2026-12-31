@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Museum, type MuseumShop } from "@/features/museum/Museum";
+import { Page } from "@/features/shell/Page";
 import { getRegion, publishedRegions, shopPath } from "@/lib/shops/data";
 
 export const metadata: Metadata = {
@@ -20,5 +21,11 @@ export default function MuseumPage() {
       }),
     ),
   );
-  return <Museum shops={shops} listPath={`/${publishedRegions[0]}`} />;
+  const region = getRegion(publishedRegions[0]!)!;
+  const list = { href: `/${region.slug}`, label: region.name };
+  return (
+    <Page link={list} dark>
+      <Museum shops={shops} listPath={list.href} />
+    </Page>
+  );
 }

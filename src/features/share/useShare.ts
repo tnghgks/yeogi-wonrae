@@ -4,8 +4,8 @@ import { useState } from "react";
 
 export type SharePayload = { title: string; text: string; path: string };
 
-export function ShareButton({ title, text, path }: SharePayload) {
-  const [label, setLabel] = useState("한 줄 공유");
+export function useShare({ title, text, path }: SharePayload) {
+  const [result, setResult] = useState<string | null>(null);
 
   async function share() {
     const url = new URL(path, location.origin).href;
@@ -19,16 +19,12 @@ export function ShareButton({ title, text, path }: SharePayload) {
     }
     try {
       await navigator.clipboard.writeText(`${text}\n${url}`);
-      setLabel("복사했어요");
+      setResult("복사했어요");
     } catch {
-      setLabel("복사하지 못했어요");
+      setResult("복사하지 못했어요");
     }
-    setTimeout(() => setLabel("한 줄 공유"), 2500);
+    setTimeout(() => setResult(null), 2500);
   }
 
-  return (
-    <button type="button" className="needs-js" onClick={share} aria-live="polite">
-      {label}
-    </button>
-  );
+  return { share, result };
 }

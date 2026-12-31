@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopList, type ShopRow } from "@/features/shops/ShopList";
 import { getRegion, latestWeek, pickedBy, publishedRegions, shopPath } from "@/lib/shops/data";
-import { kindOf, koreanDate, yearOf } from "@/lib/shops/labels";
-import styles from "./page.module.css";
+import { Page } from "@/features/shell/Page";
+import { kindOf, koreanDate } from "@/lib/shops/labels";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => publishedRegions.map((region) => ({ region }));
@@ -25,33 +25,26 @@ export default async function RegionPage({ params }: PageProps<"/[region]">) {
   if (!region) notFound();
 
   const rows = region.shops
-    .map((shop): ShopRow => {
-      const find = shop.finds[0];
-      return {
+    .toSorted((a, b) => pickedBy(b).length - pickedBy(a).length || a.name.localeCompare(b.name, "ko"))
+    .map(
+      (shop): ShopRow => ({
         path: shopPath(shop),
         name: shop.name,
         kinds: shop.picks.map((p) => kindOf(p.questionSlug)),
-        pickCount: pickedBy(shop).length,
-        find: find ? { name: find.name, year: yearOf(find.closedOn) } : null,
-        findCount: shop.finds.length + shop.hiddenFindCount,
-      };
-    })
-    .sort((a, b) => b.pickCount - a.pickCount || a.name.localeCompare(b.name, "ko"));
+        findCount: shop.finds.length,
+      }),
+    );
   const kinds = ["한식", "중식", "일식", "양식", "카페"].filter((k) => rows.some((r) => r.kinds.includes(k)));
 
   return (
-    <>
-      <div className={styles.intro}>
-        <h1>{region.name} 맛집, 원래 뭐였지?</h1>
-        <p>
-          AI에게 {region.name} 맛집을 물었을 때 나온 가게 중 주소를 확인한 {rows.length}곳이에요.
-          추천을 많이 받은 순서예요.
-        </p>
-        <p>
-          출처: <a href="https://www.genrank.com">GenRank.com</a>, {koreanDate(latestWeek(region.shops))} 주 측정
-        </p>
-      </div>
+    <Page link={{ href: "/museum", label: "박물관" }}>
+      <h1>{region.name}</h1>
+      <p>
+        AI가 많이 추천한 순서예요.
+        <br />
+        출처: <a href="https://www.genrank.com">GenRank.com</a>, {koreanDate(latestWeek(region.shops))} 주 측정
+      </p>
       <ShopList rows={rows} kinds={kinds} />
-    </>
+    </Page>
   );
 }

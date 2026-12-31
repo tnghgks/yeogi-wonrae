@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { digKey, foundIn } from "@/features/dig/machine";
-import { Sign } from "@/features/strata/Sign";
-import { duration, periodOf } from "@/lib/shops/labels";
+import { Sign } from "@/features/signs/Sign";
+import { periodOf, yearOf } from "@/lib/shops/labels";
 import type { Find } from "@/lib/shops/schema";
 import { collect } from "./collect";
 import styles from "./Museum.module.css";
@@ -25,40 +25,45 @@ export function Museum({ shops, listPath }: { shops: MuseumShop[]; listPath: str
     setSigns(collect(shops, readFound));
   }, [shops]);
 
-  return (
-    <>
-      <div className={styles.intro}>
-        <h1>내 박물관</h1>
+  if (!signs) {
+    return (
+      <>
+        <h1>박물관</h1>
         <noscript>
           <p>간판을 모으려면 자바스크립트를 켜 주세요.</p>
         </noscript>
-        {signs && (
-          <p>
-            {signs.length > 0
-              ? `옛 간판을 ${signs.length}개 모았어요. 이 브라우저에만 저장돼요.`
-              : "아직 파낸 간판이 없어요. 맛집 앞을 파서 첫 간판을 걸어 보세요."}
-          </p>
-        )}
-      </div>
-      {signs && signs.length > 0 && (
-        <ul className={styles.wall}>
-          {signs.map(({ find, shop }) => (
-            <li key={find.permitId}>
+      </>
+    );
+  }
+  if (signs.length === 0) {
+    return (
+      <>
+        <h1>아직 찾은 간판이 없어요</h1>
+        <Link href={listPath}>파 볼 맛집 고르기</Link>
+      </>
+    );
+  }
+  return (
+    <>
+      <h1>찾은 간판 {signs.length}</h1>
+      <ul className={styles.wall}>
+        {signs.map(({ find, shop }) => (
+          <li key={find.permitId} style={{ fontSize: sizeOf(find) }}>
+            <Link href={shop.path} aria-label={`${find.name}, ${shop.name}에서 찾음`}>
               <Sign find={find} />
-              <p>
-                {periodOf(find)}, {duration(find.openedOn, find.closedOn)}
-                <br />
-                <Link href={shop.path}>{shop.name}</Link>에서 찾음
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href={listPath} className={styles.go}>
-        파 볼 맛집 고르기
-      </Link>
+            </Link>
+            <p>{periodOf(find)}</p>
+          </li>
+        ))}
+      </ul>
     </>
   );
+}
+
+// 오래 영업한 가게일수록 큰 간판
+function sizeOf({ openedOn, closedOn }: Pick<Find, "openedOn" | "closedOn">) {
+  const years = yearOf(closedOn) - yearOf(openedOn);
+  return years > 20 ? "2.5rem" : years > 8 ? "1.875rem" : "1.375rem";
 }
 
 function readFound(shop: MuseumShop): string[] {

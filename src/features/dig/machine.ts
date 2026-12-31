@@ -1,37 +1,24 @@
-export type Phase =
-  | "street"
-  | "digging"
-  | "stuck"
-  | "pulled"
-  | "cleaned"
-  | "flipped"
-  | "hung"
-  | "bottom";
+export type Phase = "street" | "digging" | "found" | "clean" | "bottom";
 
 export type DigState = {
   phase: Phase;
   depth: number;
-  // 벽에 건 간판 수. 지금 다루는 간판의 순번과 같음
+  // 닦아서 벽에 건 간판 수. clean 단계에서는 방금 닦은 간판 포함
   hung: number;
 };
 
-export type DigAction =
-  | { type: "dig"; by: number }
-  | { type: "pull" }
-  | { type: "clean" }
-  | { type: "flip" }
-  | { type: "hang" }
-  | { type: "reset" };
+export type DigAction = { type: "dig"; by: number } | { type: "clean" } | { type: "reset" };
 
 export type DigTargets = { stops: readonly { depth: number }[]; bottom: number };
 
 export const initialState: DigState = { phase: "street", depth: 0, hung: 0 };
 
-export const canDig = (phase: Phase) => phase === "street" || phase === "digging" || phase === "hung";
+export const canDig = (phase: Phase) => phase === "street" || phase === "digging" || phase === "clean";
+
+// 지금 다루는 간판의 순번
+export const activeIndex = ({ phase, hung }: DigState) => (phase === "clean" ? hung - 1 : hung);
 
 export function reduce(state: DigState, action: DigAction, plan: DigTargets): DigState {
-  const move = (from: Phase, to: Phase) => (state.phase === from ? { ...state, phase: to } : state);
-
   switch (action.type) {
     case "dig": {
       if (!canDig(state.phase) || action.by <= 0) return state;
@@ -39,16 +26,10 @@ export function reduce(state: DigState, action: DigAction, plan: DigTargets): Di
       const target = stop?.depth ?? plan.bottom;
       const depth = state.depth + action.by;
       if (depth < target) return { ...state, phase: "digging", depth };
-      return { ...state, phase: stop ? "stuck" : "bottom", depth: target };
+      return { ...state, phase: stop ? "found" : "bottom", depth: target };
     }
-    case "pull":
-      return move("stuck", "pulled");
     case "clean":
-      return move("pulled", "cleaned");
-    case "flip":
-      return move("cleaned", "flipped");
-    case "hang":
-      return state.phase === "flipped" ? { ...state, phase: "hung", hung: state.hung + 1 } : state;
+      return state.phase === "found" ? { ...state, phase: "clean", hung: state.hung + 1 } : state;
     case "reset":
       return initialState;
   }
@@ -86,5 +67,5 @@ export function fromSaved(raw: string | null, ids: readonly string[], plan: DigT
   let hung = 0;
   while (hung < ids.length && list[hung] === ids[hung]) hung++;
   if (saved.done === true && hung === ids.length) return { phase: "bottom", depth: plan.bottom, hung };
-  return hung === 0 ? initialState : { phase: "hung", depth: plan.stops[hung - 1]!.depth, hung };
+  return hung === 0 ? initialState : { phase: "clean", depth: plan.stops[hung - 1]!.depth, hung };
 }

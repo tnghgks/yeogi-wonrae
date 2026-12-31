@@ -17,7 +17,7 @@ export function createDigStore(plan: DigPlan, storageKey: string) {
     if (next === state) return;
     const changed = next.phase !== state.phase;
     state = next;
-    if (changed && (next.phase === "hung" || next.phase === "bottom" || next.phase === "street")) {
+    if (changed && (next.phase === "clean" || next.phase === "bottom" || next.phase === "street")) {
       try {
         const found = foundIn(localStorage.getItem(storageKey));
         localStorage.setItem(storageKey, JSON.stringify(toSaved(next, ids, found)));

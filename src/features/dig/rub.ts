@@ -1,23 +1,20 @@
-const COLS = 10;
-const ROWS = 4;
-const DONE = 0.6;
+const COLS = 20;
+const ROWS = 8;
+const DONE = 0.62;
 
-// 간판을 칸으로 나눠 문지른 비율 계산. 좌표는 0~1
+export const DIRT = { width: 660, height: 276, brush: 52 };
+
+// 간판을 칸으로 나눠 닦은 비율 계산. 좌표는 왼쪽 위 기준 0~1
 export function createRub() {
   const cells = new Set<number>();
-  return {
-    at(u: number, v: number): boolean {
-      const col = Math.floor(u * COLS);
-      const row = Math.floor(v * ROWS);
-      for (let c = col - 1; c <= col + 1; c++) {
-        for (let r = row - 1; r <= row + 1; r++) {
-          if (c >= 0 && c < COLS && r >= 0 && r < ROWS) cells.add(r * COLS + c);
-        }
+  return (u: number, v: number): boolean => {
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const dx = ((col + 0.5) / COLS - u) * DIRT.width;
+        const dy = ((row + 0.5) / ROWS - v) * DIRT.height;
+        if (dx * dx + dy * dy < DIRT.brush ** 2) cells.add(row * COLS + col);
       }
-      return cells.size >= COLS * ROWS * DONE;
-    },
-    get progress() {
-      return Math.min(1, cells.size / (COLS * ROWS * DONE));
-    },
+    }
+    return cells.size > COLS * ROWS * DONE;
   };
 }

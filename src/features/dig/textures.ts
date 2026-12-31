@@ -1,26 +1,29 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
-import { eraOf } from "@/features/strata/layout";
-import { duration, periodOf, RELATIONS } from "@/lib/shops/labels";
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import { ERAS, eraOf } from "@/features/signs/era";
 import type { Find } from "@/lib/shops/schema";
-
-const INK = "#1b1916";
-const YELLOW = "#ffc61a";
-const BLUE = "#0a4a9c";
-const PAPER = "#fbf7ec";
-
-export const SIGN_RATIO = 2.4;
-const W = 960;
-const H = W / SIGN_RATIO;
+import { DIRT } from "./rub";
 
 export type Fonts = { title: string; body: string };
+export type Random = () => number;
 
-export async function loadFonts(texts: string[]): Promise<Fonts> {
+// 같은 가게는 늘 같은 모양
+export function seeded(text: string): Random {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return ((h ^= h >>> 16) >>> 0) / 4294967296;
+  };
+}
+
+export async function loadFonts(shopName: string, signNames: string[]): Promise<Fonts> {
   const css = getComputedStyle(document.documentElement);
   const fonts = {
     title: css.getPropertyValue("--font-title").trim() || "sans-serif",
     body: css.getPropertyValue("--font-body").trim() || "sans-serif",
   };
-  const text = `${texts.join("")}0123456789년개월~, 이주소에먼저있던가게같은건물에한달미만`;
+  const text = [shopName, ...signNames].join("");
   await Promise.allSettled([
     document.fonts.load(`400 80px ${fonts.title}`, text),
     document.fonts.load(`700 80px ${fonts.body}`, text),
@@ -32,139 +35,204 @@ function canvas(width: number, height: number) {
   const el = document.createElement("canvas");
   el.width = width;
   el.height = height;
-  return { el, ctx: el.getContext("2d")! };
+  return [el, el.getContext("2d")!] as const;
 }
 
-function texture(el: HTMLCanvasElement) {
+function toTexture(el: HTMLCanvasElement, color = true) {
   const t = new CanvasTexture(el);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 4;
+  if (color) t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
-  if (ctx.measureText(text).width <= width) return [text];
-  const chars = [...text];
-  // 가운데에 가장 가까운 띄어쓰기에서 두 줄로 나눔
-  const middle = chars.length / 2;
-  const spaces = chars.flatMap((c, i) => (c === " " || c === "(" ? [i] : []));
-  const cut = spaces.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0] ?? Math.ceil(middle);
-  return [chars.slice(0, cut).join("").trim(), chars.slice(cut).join("").trim()].filter(Boolean);
-}
+const TONES = [
+  "#b9ac9a", "#a89986", "#998974", "#a59581", "#8a7965", "#7d6b58",
+  "#8c7a66", "#70604f", "#655546", "#75634f", "#5a4b3e",
+];
 
-function drawText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  font: (size: number) => string,
-  max: number,
-  box: { x: number; y: number; w: number; h: number },
-) {
-  let size = max;
-  let lines: string[] = [];
-  for (; size > 24; size -= 6) {
-    ctx.font = font(size);
-    lines = size > max * 0.55 && ctx.measureText(text).width <= box.w ? [text] : wrap(ctx, text, box.w);
-    const fits = lines.every((l) => ctx.measureText(l).width <= box.w) && lines.length * size * 1.15 <= box.h;
-    if (fits) break;
+// 지층 단면. 한 번만 그리고 모든 벽이 같은 그림을 공유
+export function soilTexture(depth: number, width: number, rand: Random) {
+  const [w, h] = [1024, 4096];
+  const px = h / depth;
+  const ux = w / width;
+  const [el, c] = canvas(w, h);
+  const waves = Array.from({ length: 16 }, (_, k) => ({
+    f: k + 1,
+    phase: rand() * 6.28,
+    size: (0.02 + rand() * 0.055) / (1 + k * 0.42),
+  }));
+  const edge = (x: number, y: number) =>
+    y +
+    waves.reduce((sum, { f, phase, size }) => {
+      return sum + Math.sin((x / w) * 6.2832 * f + phase + y * 0.004 * (1 + f * 0.31)) * size;
+    }, 0) * px;
+
+  c.fillStyle = "#cbc1b1";
+  c.fillRect(0, 0, w, h);
+  for (let y = 0.16, i = 0; y < depth; i++) {
+    c.fillStyle = TONES[i] ?? TONES[TONES.length - 1 - (i % 4)]!;
+    c.beginPath();
+    c.moveTo(0, h);
+    for (let x = 0; x <= w; x += 8) c.lineTo(x, edge(x, y * px) + (rand() - 0.5) * 5);
+    c.lineTo(w, h);
+    c.fill();
+    c.strokeStyle = "rgba(40,28,18,.10)";
+    c.lineWidth = 3;
+    c.stroke();
+
+    const stones = rand() > 0.45 ? 26 : 7;
+    for (let s = 0; s < stones; s++) {
+      const r = (0.018 + rand() ** 3 * 0.1) * ux;
+      c.save();
+      c.translate(rand() * w, (y + 0.12 + rand() * 0.34) * px);
+      c.scale(1, (px / ux) * (0.6 + rand() * 0.3));
+      c.rotate(rand() * 3);
+      const light = 58 + rand() * 18;
+      const g = c.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r * 1.1);
+      g.addColorStop(0, `hsl(34 ${6 + rand() * 7}% ${light + 6}%)`);
+      g.addColorStop(1, `hsl(28 14% ${light - 24}%)`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(0, 0, r, r * (0.65 + rand() * 0.3), 0, 0, 7);
+      c.fill();
+      c.restore();
+    }
+    y += 0.55 + rand() * 1.05;
   }
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  lines.forEach((line, i) => {
-    ctx.fillText(line, box.x + box.w / 2, box.y + box.h / 2 + (i - (lines.length - 1) / 2) * size * 1.15);
-  });
+
+  const [grain, gc] = canvas(256, 256);
+  const data = gc.createImageData(256, 256);
+  for (let k = 0; k < data.data.length; k += 4) {
+    const v = rand() * 255;
+    data.data.set([v, v, v, 34], k);
+  }
+  gc.putImageData(data, 0, 0);
+  c.globalCompositeOperation = "overlay";
+  c.fillStyle = c.createPattern(grain, "repeat")!;
+  c.fillRect(0, 0, w, h);
+
+  const shade = c.createLinearGradient(0, 0, 0, h);
+  shade.addColorStop(0, "rgba(255,240,215,.10)");
+  shade.addColorStop(1, "rgba(26,18,12,.36)");
+  c.globalCompositeOperation = "source-over";
+  c.fillStyle = shade;
+  c.fillRect(0, 0, w, h);
+
+  const t = toTexture(el);
+  t.wrapS = RepeatWrapping;
+  return t;
 }
 
-export function signFront(find: Find, fonts: Fonts) {
-  const { el, ctx } = canvas(W, H);
+export function bumpTexture(rand: Random) {
+  const size = 512;
+  const [el, c] = canvas(size, size);
+  c.fillStyle = "#808080";
+  c.fillRect(0, 0, size, size);
+  for (let i = 0; i < 2600; i++) {
+    const r = 1 + rand() ** 4 * 16;
+    const v = Math.floor(80 + rand() * 120);
+    const [x, y] = [rand() * size, rand() * size];
+    c.fillStyle = `rgba(${v},${v},${v},.34)`;
+    for (const cx of [x - size, x, x + size]) {
+      for (const cy of [y - size, y, y + size]) {
+        if (cx < -20 || cx > size + 20 || cy < -20 || cy > size + 20) continue;
+        c.beginPath();
+        c.arc(cx, cy, r, 0, 7);
+        c.fill();
+      }
+    }
+  }
+  const t = toTexture(el, false);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  return t;
+}
+
+export function shopSignTexture(name: string, fonts: Fonts) {
+  const [el, c] = canvas(1024, 150);
+  c.fillStyle = "#1a1816";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  let size = 92;
+  do c.font = `700 ${size--}px ${fonts.body}`;
+  while (c.measureText(name).width > 940);
+  c.fillText(name, 512, 80);
+  return toTexture(el);
+}
+
+function signLines(name: string): string[] {
+  const length = [...name].length;
+  if (length <= 8) return [name];
+  const bracket = name.indexOf("(");
+  const cut = bracket > 0 ? bracket : name.lastIndexOf(" ", Math.ceil(length / 2) + 2);
+  return cut > 0 ? [name.slice(0, cut).trim(), name.slice(cut).trim()] : [name];
+}
+
+export function signTexture(find: Find, fonts: Fonts, rand: Random) {
   const era = eraOf(find.openedOn);
-  const title = (size: number) => `400 ${size}px ${fonts.title}`;
-  const body = (size: number) => `700 ${size}px ${fonts.body}`;
-
+  const { background, ink } = ERAS[era];
+  const [w, h] = [1100, 460];
+  const [el, c] = canvas(w, h);
+  c.fillStyle = background;
+  c.fillRect(0, 0, w, h);
   if (era === "painted") {
-    ctx.fillStyle = "#f3ead2";
-    ctx.fillRect(0, 0, W, H);
-    ctx.lineWidth = 16;
-    ctx.strokeStyle = "#a3221a";
-    ctx.strokeRect(24, 24, W - 48, H - 48);
-    ctx.fillStyle = "#a3221a";
-    drawText(ctx, find.name, title, 210, { x: 70, y: 50, w: W - 140, h: H - 100 });
-  } else if (era === "flex") {
-    ctx.fillStyle = BLUE;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#c22d20";
-    ctx.fillRect(0, H - 64, W, 64);
-    ctx.fillStyle = YELLOW;
-    drawText(ctx, find.name, title, 220, { x: 40, y: 20, w: W - 80, h: H - 100 });
-  } else {
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = INK;
-    drawText(ctx, find.name, body, 130, { x: 90, y: 60, w: W - 180, h: H - 120 });
+    c.strokeStyle = ink;
+    c.lineWidth = 10;
+    c.strokeRect(30, 30, w - 60, h - 60);
   }
-  return texture(el);
+
+  const lines = signLines(find.name);
+  let size = lines.length > 1 ? 150 : 230;
+  do c.font = era === "minimal" ? `700 ${(size -= 4)}px ${fonts.body}` : `400 ${(size -= 4)}px ${fonts.title}`;
+  while (Math.max(...lines.map((l) => c.measureText(l).width)) > w - 150);
+  c.fillStyle = ink;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  lines.forEach((l, i) => c.fillText(l, w / 2, h / 2 + 8 + (i - (lines.length - 1) / 2) * size * 1.12));
+
+  // 가장자리로 갈수록 짙은 얼룩
+  const margin = (length: number, band: number) => (rand() > 0.5 ? rand() ** 2 * band : length - rand() ** 2 * band);
+  for (let i = 0; i < 260; i++) {
+    const nearEdge = rand() > 0.35;
+    const x = nearEdge && rand() > 0.5 ? margin(w, 90) : rand() * w;
+    const y = nearEdge ? margin(h, 70) : rand() * h;
+    c.fillStyle = `rgba(${nearEdge ? "110,66,34" : "90,70,50"},${0.05 + rand() * 0.16})`;
+    c.beginPath();
+    c.ellipse(x, y, 1 + rand() ** 3 * 22, 1 + rand() ** 3 * 13, rand() * 3, 0, 7);
+    c.fill();
+  }
+  const stain = c.createLinearGradient(0, 0, 0, h);
+  stain.addColorStop(0, "rgba(80,54,30,.18)");
+  stain.addColorStop(0.4, "rgba(80,54,30,0)");
+  stain.addColorStop(1, "rgba(80,54,30,.16)");
+  c.fillStyle = stain;
+  c.fillRect(0, 0, w, h);
+  return toTexture(el);
 }
 
-export function signBack(find: Find, fonts: Fonts) {
-  const { el, ctx } = canvas(W, H);
-  ctx.fillStyle = "#c9c3b4";
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = INK;
-  for (const [x, y] of [[36, 36], [W - 36, 36], [36, H - 36], [W - 36, H - 36]] as const) {
-    ctx.beginPath();
-    ctx.arc(x, y, 12, 0, Math.PI * 2);
-    ctx.fill();
+export function dirtTexture(rand: Random) {
+  const { width: w, height: h, brush } = DIRT;
+  const [el, c] = canvas(w, h);
+  c.fillStyle = "#63554a";
+  c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1500; i++) {
+    c.fillStyle = `hsla(28,${11 + rand() * 9}%,${24 + rand() * 24}%,.5)`;
+    c.beginPath();
+    c.ellipse(rand() * w, rand() * h, 1 + rand() ** 3 * 13, 1 + rand() ** 3 * 9, rand() * 3, 0, 7);
+    c.fill();
   }
-  drawText(ctx, periodOf(find), (s) => `400 ${s}px ${fonts.title}`, 170, { x: 60, y: 40, w: W - 120, h: 170 });
-  drawText(ctx, duration(find.openedOn, find.closedOn), (s) => `700 ${s}px ${fonts.body}`, 72, {
-    x: 60,
-    y: 205,
-    w: W - 120,
-    h: 85,
-  });
-  drawText(ctx, RELATIONS[find.relation], (s) => `700 ${s}px ${fonts.body}`, 48, {
-    x: 60,
-    y: 295,
-    w: W - 120,
-    h: 70,
-  });
-  return texture(el);
-}
-
-export function dirtLayer() {
-  const { el, ctx } = canvas(480, 480 / SIGN_RATIO);
-  ctx.fillStyle = "#6b4022";
-  ctx.fillRect(0, 0, el.width, el.height);
-  for (let i = 0; i < 90; i++) {
-    ctx.fillStyle = i % 3 ? "#54321b" : "#8a5a35";
-    const size = 4 + ((i * 7) % 12);
-    ctx.fillRect(((i * 0.618) % 1) * el.width, ((i * 0.7549 + 0.3) % 1) * el.height, size, size);
-  }
-  const map = texture(el);
+  const map = toTexture(el);
   return {
     map,
-    erase(u: number, v: number) {
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.beginPath();
-      ctx.arc(u * el.width, v * el.height, 46, 0, Math.PI * 2);
-      ctx.fill();
+    wipe(u: number, v: number) {
+      c.globalCompositeOperation = "destination-out";
+      for (let i = 0; i < 16; i++) {
+        const angle = rand() * 6.28;
+        const r = rand() * brush * 0.8;
+        c.beginPath();
+        c.arc(u * w + Math.cos(angle) * r, v * h + Math.sin(angle) * r, 12 + rand() * 20, 0, 7);
+        c.fill();
+      }
       map.needsUpdate = true;
     },
   };
-}
-
-export function label(text: string, fonts: Fonts, style: "shop" | "year") {
-  const [w, h] = style === "shop" ? [960, 200] : [256, 112];
-  const { el, ctx } = canvas(w, h);
-  if (style === "shop") {
-    ctx.fillStyle = BLUE;
-    ctx.fillRect(0, 0, w, h);
-  }
-  ctx.fillStyle = PAPER;
-  drawText(ctx, text, (s) => `400 ${s}px ${fonts.title}`, style === "shop" ? 130 : 88, {
-    x: 20,
-    y: 10,
-    w: w - 40,
-    h: h - 20,
-  });
-  return texture(el);
 }

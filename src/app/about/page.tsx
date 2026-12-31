@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { Page } from "@/features/shell/Page";
 import { getRegion, latestWeek, publishedRegions } from "@/lib/shops/data";
 import { koreanDate } from "@/lib/shops/labels";
 import { REPO_URL } from "@/lib/site";
-import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "기록을 읽는 법과 한계",
@@ -14,7 +14,7 @@ export default function About() {
   const regions = publishedRegions.map((slug) => getRegion(slug)!);
 
   return (
-    <div className={styles.page}>
+    <Page link={{ href: "/museum", label: "박물관" }}>
       <h1>기록을 읽는 법과 한계</h1>
 
       <h2>어디서 가져왔나요?</h2>
@@ -49,13 +49,13 @@ export default function About() {
         <li>이름은 마지막에 등록된 상호예요. 중간에 바뀐 이름은 알 수 없어요.</li>
         <li>기간은 인허가일과 폐업일 기준이에요. 허가를 물려받은 가게는 실제 개업일이 더 늦을 수 있어요.</li>
         <li>왜 문을 닫았는지는 기록에 없어요.</li>
-        <li>간판 모양과 땅속 소품은 상상해서 그린 거예요.</li>
+        <li>건물과 간판 모양은 상상해서 그린 거예요.</li>
       </ul>
 
       <h2>틀린 기록을 찾았다면</h2>
       <p>
         <a href={`${REPO_URL}/issues/new`}>GitHub에 알려주시면</a> 확인하고 고칠게요.
       </p>
-    </div>
+    </Page>
   );
 }

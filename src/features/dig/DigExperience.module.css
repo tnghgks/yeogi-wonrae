@@ -1,82 +1,228 @@
-.stage {
-  display: flex;
-  flex-direction: column;
-  height: clamp(30rem, calc(100svh - var(--above, 6rem)), 48rem);
+.screen {
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background: var(--yellow);
+  background: var(--day);
   color: var(--ink);
+  transition: color 0.5s;
 }
 
-.view {
+.screen[data-dark="true"] {
+  color: var(--day);
+}
+
+.over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1.75rem, env(safe-area-inset-bottom));
+  text-align: center;
+  pointer-events: none;
+}
+
+/* 첫 화면의 글자가 흙 위에서도 읽히도록 배경색으로 이어 줌 */
+.over::before {
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, var(--day) 62%);
+  content: "";
+  transition: opacity 0.5s;
+}
+
+.screen[data-dug="true"] .over::before {
+  opacity: 0;
+}
+
+.over :is(a, button) {
+  pointer-events: auto;
+}
+
+.nav {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.nav a {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a:last-child {
+  justify-items: end;
 }
 
 .year {
   position: absolute;
-  top: 0;
+  top: clamp(3.5rem, 9vh, 5.75rem);
+  right: 0;
   left: 0;
   margin: 0;
-  padding: 0.625rem 0.875rem;
-  background: var(--ink);
-  color: var(--yellow);
-  font-family: var(--font-title), sans-serif;
-  font-size: 2.75rem;
+  font-size: clamp(4rem, 20vw, 9.25rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
   line-height: 1;
-  pointer-events: none;
+  opacity: 0;
 }
 
-.panel {
-  padding: 0.875rem 1rem 1rem;
-  background: var(--ink);
-  color: var(--paper);
+.year[data-on="true"] {
+  opacity: 1;
+  transition: opacity 0.4s;
 }
 
-.message {
-  display: flow-root;
-  min-height: 3.875rem;
-  margin: 0 0 0.75rem;
-  font-size: 1.0625rem;
+.year[data-long="true"] {
+  font-size: clamp(2.875rem, 13.5vw, 6.5rem);
 }
 
-.message strong {
-  font-size: 1.25rem;
+.foot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 22.5rem;
 }
 
-.controls {
+.title {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  justify-content: center;
+  column-gap: 0.625rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 2.75rem;
 }
 
-.controls :is(button, a) {
-  display: grid;
-  flex: 1 1 calc(50% - 0.25rem);
-  place-items: center;
-  min-height: 3.5rem;
-  padding: 0.5rem;
+.line :is(button, a) {
+  padding: 0;
   border: 0;
-  background: var(--yellow);
-  color: var(--ink);
+  background: none;
+  color: inherit;
   font: inherit;
-  font-size: 1.125rem;
-  font-weight: 700;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+  text-underline-offset: 0.25em;
   cursor: pointer;
 }
 
-.controls :is(button, a):focus-visible {
-  outline-color: var(--paper);
-}
-
-.controls .dig {
+.action {
+  width: 100%;
+  min-height: 3.625rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  transition:
+    transform 0.12s,
+    background 0.5s,
+    color 0.5s;
 }
 
-.controls .dig:active {
-  background: #fff;
+.action:active {
+  transform: scale(0.97);
+}
+
+.action:disabled {
+  background: none;
+  color: inherit;
+  font-weight: 400;
+  cursor: default;
+}
+
+.screen[data-dark="true"] .action {
+  background: var(--day);
+  color: var(--ink);
+}
+
+.next {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 35rem;
+  max-height: 82%;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.375rem 1.375rem 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: rgb(10 7 5 / 0.45);
+}
+
+.paper {
+  padding: 1.75rem 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.close {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.close button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .screen * {
+    transition: none !important;
+  }
 }
